@@ -4057,6 +4057,7 @@ $is_threat_scoring_enabled = !empty($this->plugin->options['enable_threat_scorin
                                     <option value="challenge_hcaptcha"><?php esc_html_e('hCaptcha', 'advanced-ip-blocker'); ?></option>
                                     <option value="score"><?php esc_html_e('Add Threat Score', 'advanced-ip-blocker'); ?></option>									
                                     <option value="rate_limit"><?php esc_html_e('Rate Limit', 'advanced-ip-blocker'); ?></option>
+                                    <option value="log"><?php esc_html_e('Log Only (Simulate / Dry-Run)', 'advanced-ip-blocker'); ?></option>
                                 </select>
                             </td>
                         </tr>
@@ -4414,6 +4415,51 @@ $is_threat_scoring_enabled = !empty($this->plugin->options['enable_threat_scorin
                             <p style="color:green;"><?php esc_html_e('All plugins and themes are up to date.', 'advanced-ip-blocker'); ?></p>
                         <?php endif; ?>
                     </div>
+                </div>
+
+                <!-- Firewall & Proxy Diagnostics Card -->
+                <div class="advaipbl-dashboard-widget widget-full" style="margin-top: 20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                        <h3 style="margin:0;"><?php esc_html_e('Firewall & Proxy Diagnostics', 'advanced-ip-blocker'); ?></h3>
+                        <button type="button" id="advaipbl-copy-support-report-btn" class="button button-secondary" data-copied-text="<?php echo esc_attr__('Copied to clipboard!', 'advanced-ip-blocker'); ?>">
+                            <span class="dashicons dashicons-clipboard" style="margin-top:4px;"></span> <?php esc_html_e('Copy Anonymized Support Report', 'advanced-ip-blocker'); ?>
+                        </button>
+                    </div>
+                    <table class="wp-list-table widefat fixed striped">
+                        <tbody>
+                            <tr>
+                                <td style="width:240px;"><strong><?php esc_html_e('Proxy & Whitelist Health', 'advanced-ip-blocker'); ?></strong></td>
+                                <td>
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    echo $get_icon($scan_data['proxy_health']['status'] ?? 'info');
+                                    ?>
+                                    <?php echo esc_html($scan_data['proxy_health']['message'] ?? ''); ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong><?php esc_html_e('Security Plugin Conflicts', 'advanced-ip-blocker'); ?></strong></td>
+                                <td>
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    echo $get_icon($scan_data['plugin_conflicts']['status'] ?? 'info');
+                                    ?>
+                                    <?php echo esc_html($scan_data['plugin_conflicts']['message'] ?? ''); ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong><?php esc_html_e('Internal Modules & Performance', 'advanced-ip-blocker'); ?></strong></td>
+                                <td>
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    echo $get_icon($scan_data['modules_health']['status'] ?? 'info');
+                                    ?>
+                                    <?php echo esc_html($scan_data['modules_health']['message'] ?? ''); ?>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <textarea id="advaipbl-support-report-text" readonly style="position:absolute; left:-9999px; width:1px; height:1px;"><?php echo esc_textarea($this->plugin->site_scanner->get_anonymized_support_report($scan_data)); ?></textarea>
                 </div>
 
                 <!-- Installed Themes Analysis Card (NEW) -->

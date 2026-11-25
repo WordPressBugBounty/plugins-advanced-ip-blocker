@@ -4,7 +4,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-"
 "blocker\n"
 "POT-Creation-Date: 2026-11-14T08:49:03+01:00\n"
-"PO-Revision-Date: 2026-11-19 09:07+0100\n"
+"PO-Revision-Date: 2026-11-24 12:14+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: es\n"
@@ -11222,6 +11222,200 @@ msgstr ""
 #: includes/class-advaipbl-main.php:6699
 msgid "Dismiss permanently"
 msgstr "Descartar permanentemente"
+
+#. translators: %s is a placeholder
+#: includes/class-advaipbl-main.php:4879
+#, php-format
+msgid "Simulated match (Log Only) by Advanced Rule: %s"
+msgstr "Prueba Simulada (solo registro) según la regla avanzada: %s"
+
+#: includes/class-advaipbl-admin-pages.php:4060
+msgid "Log Only (Simulate / Dry-Run)"
+msgstr "Solo registro (simulación / prueba en seco)"
+
+#: includes/class-advaipbl-site-scanner.php:734
+msgid ""
+"Cloudflare header (CF-Connecting-IP) detected, but Trusted Proxies is empty. "
+"Use Quick Add -> Cloudflare so visitor IPs are resolved accurately."
+msgstr ""
+"Se ha detectado una cabecera de Cloudflare (CF-Connecting-IP), pero la lista "
+"de proxies de confianza (Trusted Proxies) está vacía. Utiliza «Quick Add -> "
+"Cloudflare» para que las direcciones IP de los visitantes se identifiquen "
+"correctamente."
+
+#: includes/class-advaipbl-site-scanner.php:752
+msgid ""
+"Your reverse proxy / CDN IP is listed in the general IP Whitelist. This can "
+"cause the firewall to bypass automatic blocking."
+msgstr ""
+"La dirección IP de tu proxy inverso o CDN figura en la lista blanca de IP "
+"general. Esto puede provocar que el cortafuegos omita el bloqueo automático."
+
+#: includes/class-advaipbl-site-scanner.php:760
+msgid "Visitor IP detection and Trusted Proxies configuration look healthy."
+msgstr ""
+"La detección de la IP del visitante y la configuración de proxies de "
+"confianza parecen estar en buen estado."
+
+#. translators: %s: comma-separated list of security plugin names
+#: includes/class-advaipbl-site-scanner.php:797
+#, php-format
+msgid ""
+"Other firewall/security plugins active: %s. Running multiple WAFs "
+"simultaneously can cause 403 conflicts or unexpected bypasses."
+msgstr ""
+"Otros plugins de firewall/seguridad activos: %s. Ejecutar varios WAF "
+"simultáneamente puede provocar conflictos de tipo 403 o elusión de medidas "
+"de seguridad de forma inesperada."
+
+#: includes/class-advaipbl-site-scanner.php:806
+msgid "No conflicting WordPress firewall plugins detected."
+msgstr ""
+"No se han detectado plugins de firewall de WordPress que entren en conflicto."
+
+#: includes/class-advaipbl-site-scanner.php:825
+msgid "One or more core database tables are missing."
+msgstr "Faltan una o más tablas fundamentales de la base de datos."
+
+#: includes/class-advaipbl-site-scanner.php:829
+msgid ""
+"FIM Malware Scanner engine (class-advaipbl-fim-engine.php) is unavailable "
+"(likely quarantined by server AV)."
+msgstr ""
+"El motor del escáner de malware FIM (class-advaipbl-fim-engine.php) no está "
+"disponible (probablemente haya sido puesto en cuarentena por el antivirus "
+"del servidor)."
+
+#: includes/class-advaipbl-site-scanner.php:834
+msgid "PHP OPcache is not enabled (recommended for optimal WAF speed)."
+msgstr ""
+"PHP OPcache no está habilitado (se recomienda para una velocidad óptima del "
+"WAF)."
+
+#: includes/class-advaipbl-site-scanner.php:846
+msgid "Core tables, FIM module, and PHP OPcache are active and healthy."
+msgstr ""
+"Las tablas principales, el módulo FIM y PHP OPcache están activos y en buen "
+"estado."
+
+#: includes/class-advaipbl-admin-pages.php:4423
+msgid "Firewall & Proxy Diagnostics"
+msgstr "Diagnóstico de cortafuegos y proxy"
+
+#: includes/class-advaipbl-admin-pages.php:4424
+msgid "Copied to clipboard!"
+msgstr "Copiado al portapapeles!"
+
+#: includes/class-advaipbl-admin-pages.php:4425
+msgid "Copy Anonymized Support Report"
+msgstr "Copiar informe de soporte anonimizado"
+
+#: includes/class-advaipbl-admin-pages.php:4431
+msgid "Proxy & Whitelist Health"
+msgstr "Estado del proxy y de la lista blanca"
+
+#: includes/class-advaipbl-admin-pages.php:4441
+msgid "Security Plugin Conflicts"
+msgstr "Conflictos con plugins de seguridad"
+
+#: includes/class-advaipbl-admin-pages.php:4451
+msgid "Internal Modules & Performance"
+msgstr "Módulos internos y rendimiento"
+
+#: includes/class-advaipbl-audit-logger.php:103
+msgid "Administrator Login from New Country"
+msgstr "Inicio de sesión de administrador desde un país nuevo"
+
+#: includes/class-advaipbl-audit-logger.php:161
+msgid "New Administrator Account Created"
+msgstr "Se ha creado una nueva cuenta de administrador"
+
+#: includes/class-advaipbl-audit-logger.php:225
+msgid "User Promoted to Administrator"
+msgstr "Usuario promovido a administrador"
+
+#: includes/class-advaipbl-audit-logger.php:260
+msgid "Critical WordPress Security Setting Modified"
+msgstr "Se ha modificado un ajuste de seguridad crítico de WordPress"
+
+#: includes/class-advaipbl-settings-manager.php:118
+msgid ""
+"One URL per line. Supports Slack, Discord, Microsoft Teams, and Telegram Bot "
+"API (e.g. https://api.telegram.org/botTOKEN/sendMessage?chat_id=CHAT_ID)."
+msgstr ""
+"Una URL por línea. Es compatible con Slack, Discord, Microsoft Teams y la "
+"API de bots de Telegram (p. ej., https://api.telegram.org/botTOKEN/"
+"sendMessage?chat_id=CHAT_ID)."
+
+#: includes/class-advaipbl-settings-manager.php:122
+msgid "Critical Admin & Privilege Escalation Alerts"
+msgstr "Alertas críticas sobre administración y escalada de privilegios"
+
+#: includes/class-advaipbl-settings-manager.php:122
+msgid ""
+"Send immediate Email/Webhook alerts when a new Administrator is created, a "
+"user is promoted to Administrator, public registration/default role is "
+"escalated, or an Admin logs in from a new country."
+msgstr ""
+"Envía alertas inmediatas por correo electrónico o webhook cuando se cree un "
+"nuevo administrador, se ascienda a un usuario a administrador, se modifique "
+"el registro público o el rol predeterminado, o bien cuando un administrador "
+"inicie sesión desde un país nuevo."
+
+#: includes/class-advaipbl-settings-manager.php:1333
+msgid ""
+"Send immediate alerts when a new Administrator is created, a user is "
+"promoted to Administrator, public registration/default role is escalated, or "
+"an Admin logs in from a new country."
+msgstr ""
+"Envía alertas inmediatas cuando se cree un nuevo administrador, se ascienda "
+"a un usuario a administrador, se modifique el registro público o el rol "
+"predeterminado, o bien cuando un administrador inicie sesión desde un país "
+"nuevo."
+
+#: includes/class-advaipbl-settings-manager.php:1339
+msgid "Critical Alerts Delivery Channel"
+msgstr "Canal de entrega de alertas críticas"
+
+#: includes/class-advaipbl-settings-manager.php:1347
+msgid "Critical Alerts Email"
+msgstr "Correo electrónico de alertas críticas"
+
+#: includes/class-advaipbl-settings-manager.php:1353
+msgid ""
+"Optional. Dedicated email for critical security alerts (e.g., agency "
+"security inbox). Leave empty to use Notification Email or WordPress admin "
+"email."
+msgstr ""
+"Opcional. Correo electrónico específico para alertas de seguridad críticas "
+"(por ejemplo, una bandeja de entrada de seguridad de la agencia). Déjalo "
+"vacío para utilizar el correo electrónico de notificaciones o el correo "
+"electrónico del administrador de WordPress."
+
+#: includes/class-advaipbl-settings-manager.php:3144
+msgid "Email & Webhook (Both)"
+msgstr "Correo electrónico y webhook (ambos)"
+
+#: includes/class-advaipbl-settings-manager.php:3145
+msgid "Webhook Only (Slack / Discord / Telegram)"
+msgstr "Solo mediante webhook (Slack / Discord / Telegram)"
+
+#: includes/class-advaipbl-settings-manager.php:3146
+msgid "Email Only"
+msgstr "Solo Email"
+
+#: includes/class-advaipbl-settings-manager.php:3148
+msgid ""
+"Choose where critical security alerts should be delivered. Webhooks require "
+"Push Notifications to be enabled with at least one webhook URL."
+msgstr ""
+"Elige dónde deben enviarse las alertas de seguridad críticas. Los webhooks "
+"requieren que las notificaciones push estén habilitadas, junto con al menos "
+"una URL de webhook."
+
+#: includes/class-advaipbl-cron-manager.php:48
+msgid "Every 2 Hours (AIB)"
+msgstr "Cada 2 horas (AIB)"
 
 #~ msgid "Your PHP version is obsolete and insecure. Update immediately."
 #~ msgstr ""

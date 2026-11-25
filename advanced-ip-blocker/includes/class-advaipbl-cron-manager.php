@@ -43,6 +43,10 @@ class ADVAIPBL_Cron_Manager
      */
     public function add_cron_intervals($schedules)
     {
+        $schedules['advaipbl_2_hours'] = [
+            'interval' => 7200,
+            'display'  => __('Every 2 Hours (AIB)', 'advanced-ip-blocker')
+        ];
         $schedules['advaipbl_6_hours'] = [
             'interval' => 21600,
             'display'  => __('Every 6 Hours (AIB)', 'advanced-ip-blocker')
@@ -187,10 +191,7 @@ class ADVAIPBL_Cron_Manager
             }
         }
 
-        if (! wp_next_scheduled('advaipbl_community_report_event_v2')) {
-            wp_clear_scheduled_hook('advaipbl_community_report_event');
-            wp_schedule_event(time() + HOUR_IN_SECONDS, 'six_hours', 'advaipbl_community_report_event_v2');
-        }
+        wp_clear_scheduled_hook('advaipbl_community_report_event');
 
         if (!empty($this->plugin->options['enable_spamhaus_asn']) && '1' === $this->plugin->options['enable_spamhaus_asn']) {
             if (!wp_next_scheduled('advaipbl_update_spamhaus_list_event')) {
@@ -213,8 +214,9 @@ class ADVAIPBL_Cron_Manager
             if (!wp_next_scheduled('advaipbl_zeroday_sync_event')) {
                 wp_schedule_event(time() + wp_rand(0, 4 * HOUR_IN_SECONDS), 'daily', 'advaipbl_zeroday_sync_event');
             }
-            if (!wp_next_scheduled('advaipbl_zeroday_version_check_event')) {
-                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'hourly', 'advaipbl_zeroday_version_check_event');
+            if (wp_get_schedule('advaipbl_zeroday_version_check_event') !== 'advaipbl_2_hours') {
+                wp_clear_scheduled_hook('advaipbl_zeroday_version_check_event');
+                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'advaipbl_2_hours', 'advaipbl_zeroday_version_check_event');
             }
         } else {
             wp_clear_scheduled_hook('advaipbl_zeroday_sync_event');
@@ -225,8 +227,9 @@ class ADVAIPBL_Cron_Manager
             if (!wp_next_scheduled('advaipbl_advanced_zeroday_sync_event')) {
                 wp_schedule_event(time() + wp_rand(0, 4 * HOUR_IN_SECONDS), 'daily', 'advaipbl_advanced_zeroday_sync_event');
             }
-            if (!wp_next_scheduled('advaipbl_advanced_zeroday_version_check_event')) {
-                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'hourly', 'advaipbl_advanced_zeroday_version_check_event');
+            if (wp_get_schedule('advaipbl_advanced_zeroday_version_check_event') !== 'advaipbl_2_hours') {
+                wp_clear_scheduled_hook('advaipbl_advanced_zeroday_version_check_event');
+                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'advaipbl_2_hours', 'advaipbl_advanced_zeroday_version_check_event');
             }
         } else {
             wp_clear_scheduled_hook('advaipbl_advanced_zeroday_sync_event');
@@ -237,8 +240,9 @@ class ADVAIPBL_Cron_Manager
             if (!wp_next_scheduled('advaipbl_fim_signatures_sync_event')) {
                 wp_schedule_event(time() + wp_rand(0, 4 * HOUR_IN_SECONDS), 'daily', 'advaipbl_fim_signatures_sync_event');
             }
-            if (!wp_next_scheduled('advaipbl_fim_signatures_version_check_event')) {
-                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'hourly', 'advaipbl_fim_signatures_version_check_event');
+            if (wp_get_schedule('advaipbl_fim_signatures_version_check_event') !== 'advaipbl_6_hours') {
+                wp_clear_scheduled_hook('advaipbl_fim_signatures_version_check_event');
+                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'advaipbl_6_hours', 'advaipbl_fim_signatures_version_check_event');
             }
         } else {
             wp_clear_scheduled_hook('advaipbl_fim_signatures_sync_event');
@@ -254,13 +258,9 @@ class ADVAIPBL_Cron_Manager
             wp_schedule_event(time() + MINUTE_IN_SECONDS, 'advaipbl_6_hours', 'advaipbl_update_community_list_event');
         }
 
-        $schedule = wp_get_schedule('advaipbl_community_report_event_v2');
-        if ($schedule === 'six_hours') {
+        if (wp_get_schedule('advaipbl_community_report_event_v2') !== 'hourly') {
             wp_clear_scheduled_hook('advaipbl_community_report_event_v2');
-        }
-
-        if (! wp_next_scheduled('advaipbl_community_report_event_v2')) {
-            wp_schedule_event(time() + (2 * HOUR_IN_SECONDS), 'advaipbl_6_hours', 'advaipbl_community_report_event_v2');
+            wp_schedule_event(time() + wp_rand(60, 1800), 'hourly', 'advaipbl_community_report_event_v2');
         }
 
         if (!empty($this->plugin->options['enable_cloudflare']) && '1' === $this->plugin->options['enable_cloudflare']) {

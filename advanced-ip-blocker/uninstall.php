@@ -238,7 +238,7 @@ function advaipbl_process_site_uninstallation() {
 
         
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE `meta_key` LIKE %s", $wpdb->esc_like( '_advaipbl_2fa_' ) . '%' ) );
+        $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE `meta_key` LIKE %s OR `meta_key` LIKE %s", $wpdb->esc_like( '_advaipbl_2fa_' ) . '%', $wpdb->esc_like( 'advaipbl_' ) . '%' ) );
     }
 
     

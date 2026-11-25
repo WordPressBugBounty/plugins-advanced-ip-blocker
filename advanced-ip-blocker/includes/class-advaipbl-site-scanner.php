@@ -61,6 +61,9 @@ class ADVAIPBL_Site_Scanner
         }
 
         $results['themes_list'] = $this->get_themes_status_list();
+        $results['proxy_health'] = $this->check_proxy_and_whitelist_health();
+        $results['plugin_conflicts'] = $this->check_security_plugin_conflicts();
+        $results['modules_health'] = $this->check_internal_modules_health();
 
         return apply_filters('advaipbl_site_scanner_results', $results);
     }
@@ -714,5 +717,205 @@ class ADVAIPBL_Site_Scanner
             $body = $content_html;
             wp_mail($to_email, $subject, $body);
         }
+    }
+
+    /**
+     * Checks proxy header configuration and accidental proxy IP whitelisting.
+     *
+     * @return array
+     */
+    private function check_proxy_and_whitelist_health()
+    {
+        $remote_addr = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+        $client_ip   = $this->plugin->get_client_ip();
+        $has_cf_hdr  = !empty($_SERVER['HTTP_CF_CONNECTING_IP']);
+        $trusted_raw = trim((string) ($this->plugin->options['trusted_proxies'] ?? ''));
+
+        if ($has_cf_hdr && empty($trusted_raw)) {
+            return [
+                'status'  => 'warning',
+                'message' => __('Cloudflare header (CF-Connecting-IP) detected, but Trusted Proxies is empty. Use Quick Add -> Cloudflare so visitor IPs are resolved accurately.', 'advanced-ip-blocker'),
+            ];
+        }
+
+        if (!empty($remote_addr) && $remote_addr !== $client_ip) {
+            $whitelist_raw = get_option(ADVAIPBL_Main::OPTION_WHITELIST, '');
+            if (is_array($whitelist_raw)) {
+                $whitelist_entries = $whitelist_raw;
+            } else {
+                $whitelist_entries = array_filter(array_map('trim', explode("\n", (string) $whitelist_raw)));
+            }
+
+            foreach ($whitelist_entries as $entry) {
+                $entry_ip = trim(explode('#', (string) $entry)[0]);
+                if (!empty($entry_ip) && $entry_ip === $remote_addr) {
+                    return [
+                        'status'  => 'critical',
+                        'message' => __('Your reverse proxy / CDN IP is listed in the general IP Whitelist. This can cause the firewall to bypass automatic blocking.', 'advanced-ip-blocker'),
+                    ];
+                }
+            }
+        }
+
+        return [
+            'status'  => 'good',
+            'message' => __('Visitor IP detection and Trusted Proxies configuration look healthy.', 'advanced-ip-blocker'),
+        ];
+    }
+
+    /**
+     * Detects other active WordPress firewall/WAF plugins that may conflict.
+     *
+     * @return array
+     */
+    private function check_security_plugin_conflicts()
+    {
+        $active_plugins = (array) get_option('active_plugins', []);
+        if (is_multisite()) {
+            $network_plugins = array_keys((array) get_site_option('active_sitewide_plugins', []));
+            $active_plugins  = array_unique(array_merge($active_plugins, $network_plugins));
+        }
+
+        $known_firewalls = [
+            'wordfence/wordfence.php'                             => 'Wordfence Security',
+            'better-wp-security/better-wp-security.php'           => 'Solid Security (iThemes)',
+            'ithemes-security-pro/ithemes-security-pro.php'       => 'Solid Security Pro',
+            'all-in-one-wp-security-and-firewall/wp-security.php' => 'All-In-One Security (AIOS)',
+            'sucuri-scanner/sucuri.php'                           => 'Sucuri Security',
+            'ninjafirewall/ninjafirewall.php'                     => 'NinjaFirewall',
+            'malcare-security/malcare.php'                        => 'MalCare Security',
+            'wp-cerber/wp-cerber.php'                             => 'WP Cerber Security',
+        ];
+
+        $found = [];
+        foreach ($known_firewalls as $slug => $label) {
+            if (in_array($slug, $active_plugins, true)) {
+                $found[] = $label;
+            }
+        }
+
+        if (!empty($found)) {
+            return [
+                'status'  => 'warning',
+                'plugins' => $found,
+                'message' => sprintf(
+                    /* translators: %s: comma-separated list of security plugin names */
+                    __('Other firewall/security plugins active: %s. Running multiple WAFs simultaneously can cause 403 conflicts or unexpected bypasses.', 'advanced-ip-blocker'),
+                    implode(', ', $found)
+                ),
+            ];
+        }
+
+        return [
+            'status'  => 'good',
+            'plugins' => [],
+            'message' => __('No conflicting WordPress firewall plugins detected.', 'advanced-ip-blocker'),
+        ];
+    }
+
+    /**
+     * Checks internal plugin tables, FIM engine availability, GeoIP mode, OPcache, and WP-Cron.
+     *
+     * @return array
+     */
+    private function check_internal_modules_health()
+    {
+        global $wpdb;
+        $issues = [];
+
+        $table_blocked = $wpdb->prefix . 'advaipbl_blocked_ips';
+        $table_audit   = $wpdb->prefix . 'advaipbl_activity_log';
+        $blocked_ok    = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_blocked)) === $table_blocked); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $audit_ok      = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_audit)) === $table_audit); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+        if (!$blocked_ok || !$audit_ok) {
+            $issues[] = __('One or more core database tables are missing.', 'advanced-ip-blocker');
+        }
+
+        if (null === $this->plugin->fim_engine) {
+            $issues[] = __('FIM Malware Scanner engine (class-advaipbl-fim-engine.php) is unavailable (likely quarantined by server AV).', 'advanced-ip-blocker');
+        }
+
+        $opcache_enabled = function_exists('opcache_get_status') && is_array(@opcache_get_status(false));
+        if (!$opcache_enabled) {
+            $issues[] = __('PHP OPcache is not enabled (recommended for optimal WAF speed).', 'advanced-ip-blocker');
+        }
+
+        if (!empty($issues)) {
+            return [
+                'status'  => (!$blocked_ok || !$audit_ok) ? 'critical' : 'warning',
+                'message' => implode(' ', $issues),
+            ];
+        }
+
+        return [
+            'status'  => 'good',
+            'message' => __('Core tables, FIM module, and PHP OPcache are active and healthy.', 'advanced-ip-blocker'),
+        ];
+    }
+
+    /**
+     * Builds an anonymized plain-text diagnostic report suitable for support forums.
+     *
+     * @param array $scan_data Results returned by run_local_scan().
+     * @return string
+     */
+    public function get_anonymized_support_report(array $scan_data)
+    {
+        $opts = $this->plugin->options;
+        $opcache_enabled = function_exists('opcache_get_status') && is_array(@opcache_get_status(false));
+        $geoip_method = $opts['geolocation_method'] ?? 'api';
+        $manual_rules = 0;
+        $cloud_rules = 0;
+        if (isset($this->plugin->rules_engine)) {
+            foreach ($this->plugin->rules_engine->get_rules() as $rule) {
+                $rule_id = (string) ($rule['id'] ?? '');
+                if (strpos($rule_id, 'ar_zd_') === 0 || !empty($rule['is_cloud']) || (($rule['source'] ?? '') === 'cloud')) {
+                    $cloud_rules++;
+                } else {
+                    $manual_rules++;
+                }
+            }
+        }
+
+        $server_software = isset($_SERVER['SERVER_SOFTWARE']) ? sanitize_text_field(wp_unslash($_SERVER['SERVER_SOFTWARE'])) : 'Not available';
+        $php_sapi = function_exists('php_sapi_name') ? (string) php_sapi_name() : 'Unknown';
+        $wp_mem = defined('WP_MEMORY_LIMIT') ? WP_MEMORY_LIMIT : 'Unknown';
+        $php_mem = (string) ini_get('memory_limit');
+        $max_exec = (string) ini_get('max_execution_time');
+
+        $lines = [
+            '=== Advanced IP Blocker - Anonymized Diagnostic Report ===',
+            'Plugin Version: ' . (defined('ADVAIPBL_VERSION') ? ADVAIPBL_VERSION : 'Unknown'),
+            'WordPress Version: ' . ($scan_data['wordpress']['current'] ?? get_bloginfo('version')),
+            'Web Server: ' . $server_software,
+            'PHP Version: ' . ($scan_data['php']['current'] ?? phpversion()) . ' (' . $php_sapi . ')',
+            'Memory Limit: WP ' . $wp_mem . ' / PHP ' . $php_mem . ' (Max Exec: ' . $max_exec . 's)',
+            'Database: ' . ($scan_data['database']['current'] ?? 'Unknown'),
+            'PHP OPcache: ' . ($opcache_enabled ? 'Enabled' : 'Disabled'),
+            'Object Cache: ' . (wp_using_ext_object_cache() ? 'External' : 'Default'),
+            'WP-Cron: ' . ((defined('DISABLE_WP_CRON') && DISABLE_WP_CRON) ? 'Disabled (System Cron)' : 'Enabled'),
+            'WP_DEBUG: ' . ((defined('WP_DEBUG') && WP_DEBUG) ? 'Enabled' : 'Disabled'),
+            'Multisite: ' . (is_multisite() ? 'Yes' : 'No'),
+            'Cloudflare Header Detected: ' . (!empty($_SERVER['HTTP_CF_CONNECTING_IP']) ? 'Yes' : 'No'),
+            'Trusted Proxies Configured: ' . (!empty(trim((string) ($opts['trusted_proxies'] ?? ''))) ? 'Yes' : 'No'),
+            'Proxy Health: ' . ($scan_data['proxy_health']['status'] ?? 'unknown'),
+            'Security Plugin Conflicts: ' . (!empty($scan_data['plugin_conflicts']['plugins']) ? implode(', ', $scan_data['plugin_conflicts']['plugins']) : 'None'),
+            'FIM Engine Loaded: ' . (null !== $this->plugin->fim_engine ? 'Yes' : 'No (Quarantined/Missing)'),
+            'GeoIP Method: ' . $geoip_method,
+            'Modules: WAF=' . (!empty($opts['enable_waf']) ? 'ON' : 'OFF')
+                . ', ZeroDay=' . (!empty($opts['enable_intelligent_waf']) ? 'ON' : 'OFF')
+                . ', RateLimit=' . (!empty($opts['rate_limiting_enable']) ? 'ON' : 'OFF')
+                . ', GeoBlock=' . (!empty($opts['enable_geoblocking']) ? 'ON' : 'OFF')
+                . ', GeoChallenge=' . (!empty($opts['enable_geo_challenge']) ? 'ON' : 'OFF')
+                . ', AutoPanic=' . ($opts['under_attack_mode'] ?? 'off')
+                . ', CloudflareSync=' . (!empty($opts['enable_cloudflare']) ? 'ON' : 'OFF')
+                . ', HtaccessSync=' . ((!empty($opts['enable_htaccess_write']) || !empty($opts['enable_htaccess_ip_blocking'])) ? 'ON' : 'OFF')
+                . ', FIM=' . (!empty($opts['enable_fim']) ? 'ON' : 'OFF')
+                . ', 2FA=' . (!empty($opts['enable_2fa']) ? 'ON' : 'OFF'),
+            'Advanced Rules: ' . ($manual_rules + $cloud_rules) . ' (Manual: ' . $manual_rules . ', Cloud Zero-Day: ' . $cloud_rules . ')',
+        ];
+
+        return implode("\n", $lines);
     }
 }

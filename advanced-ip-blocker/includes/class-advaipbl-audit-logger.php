@@ -87,6 +87,37 @@ class ADVAIPBL_Audit_Logger
     public function log_login($user_login, $user)
     {
         $this->log_activity('user_login', 'info', ['username' => $user_login], $user->ID);
+
+        if ($user instanceof WP_User && user_can($user, 'manage_options') && isset($this->main_instance->notification_manager)) {
+            $ip = $this->main_instance->get_client_ip();
+            $country = '';
+            if (isset($this->main_instance->geolocation_manager) && !empty($ip)) {
+                $loc = $this->main_instance->geolocation_manager->fetch_location($ip);
+                $country = is_array($loc) ? ($loc['country'] ?? ($loc['country_code'] ?? '')) : '';
+            }
+
+            $last_geo = get_user_meta($user->ID, 'advaipbl_last_admin_login_geo', true);
+            if (is_array($last_geo) && !empty($country) && !empty($last_geo['country']) && $last_geo['country'] !== $country) {
+                $ua = $this->main_instance->get_user_agent();
+                $this->main_instance->notification_manager->send_critical_security_alert(
+                    __('Administrator Login from New Country', 'advanced-ip-blocker'),
+                    [
+                        sprintf('User: %s', $user_login),
+                        sprintf('IP Address: %s', $ip),
+                        sprintf('Country: %s (Previous: %s)', $country, $last_geo['country']),
+                        sprintf('User-Agent: %s', substr((string) $ua, 0, 120)),
+                    ]
+                );
+            }
+
+            if (!empty($country) || !empty($ip)) {
+                update_user_meta($user->ID, 'advaipbl_last_admin_login_geo', [
+                    'ip'      => $ip,
+                    'country' => $country,
+                    'time'    => time(),
+                ]);
+            }
+        }
     }
 
     public function log_login_failed($username, $error = null)
@@ -120,7 +151,22 @@ class ADVAIPBL_Audit_Logger
     public function log_user_registration($user_id)
     {
         $user = get_userdata($user_id);
-        $this->log_activity('user_created', 'info', ['username' => $user->user_login, 'role' => implode(', ', $user->roles)]);
+        if (!$user) {
+            return;
+        }
+        $roles_str = is_array($user->roles) ? implode(', ', $user->roles) : '';
+        $this->log_activity('user_created', 'info', ['username' => $user->user_login, 'role' => $roles_str]);
+
+        if (is_array($user->roles) && in_array('administrator', $user->roles, true) && isset($this->main_instance->notification_manager)) {
+            $this->main_instance->notification_manager->send_critical_security_alert(
+                __('New Administrator Account Created', 'advanced-ip-blocker'),
+                [
+                    sprintf('Username: %s', $user->user_login),
+                    sprintf('Email: %s', $user->user_email),
+                    sprintf('IP Address: %s', $this->main_instance->get_client_ip()),
+                ]
+            );
+        }
     }
 
     public function log_user_deletion($id, $reassign, $user)
@@ -166,11 +212,26 @@ class ADVAIPBL_Audit_Logger
     public function log_role_change($user_id, $role, $old_roles)
     {
         $user = get_userdata($user_id);
+        if (!$user) {
+            return;
+        }
+        $old_roles_arr = is_array($old_roles) ? $old_roles : [];
         $this->log_activity('role_changed', 'critical', [
             'username' => $user->user_login,
             'new_role' => $role,
-            'old_roles' => is_array($old_roles) ? implode(', ', $old_roles) : ''
+            'old_roles' => implode(', ', $old_roles_arr)
         ], get_current_user_id());
+
+        if ('administrator' === $role && !in_array('administrator', $old_roles_arr, true) && isset($this->main_instance->notification_manager)) {
+            $this->main_instance->notification_manager->send_critical_security_alert(
+                __('User Promoted to Administrator', 'advanced-ip-blocker'),
+                [
+                    sprintf('Username: %s', $user->user_login),
+                    sprintf('Previous Roles: %s', !empty($old_roles_arr) ? implode(', ', $old_roles_arr) : 'None'),
+                    sprintf('IP Address: %s', $this->main_instance->get_client_ip()),
+                ]
+            );
+        }
     }
 
     public function log_upgrader_process($upgrader_object, $options)
@@ -192,6 +253,21 @@ class ADVAIPBL_Audit_Logger
                 'old_value' => is_scalar($old_value) ? $old_value : 'complex_data',
                 'new_value' => is_scalar($value) ? $value : 'complex_data'
             ], get_current_user_id());
+
+            $is_escalation_option = ('users_can_register' === $option && (string) $value === '1')
+                || ('default_role' === $option && 'administrator' === (string) $value);
+
+            if ($is_escalation_option && isset($this->main_instance->notification_manager)) {
+                $this->main_instance->notification_manager->send_critical_security_alert(
+                    __('Critical WordPress Security Setting Modified', 'advanced-ip-blocker'),
+                    [
+                        sprintf('Option: %s', $option),
+                        sprintf('Old Value: %s', is_scalar($old_value) ? (string) $old_value : 'complex_data'),
+                        sprintf('New Value: %s', is_scalar($value) ? (string) $value : 'complex_data'),
+                        sprintf('IP Address: %s', $this->main_instance->get_client_ip()),
+                    ]
+                );
+            }
         }
     }
 

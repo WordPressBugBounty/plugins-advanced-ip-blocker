@@ -480,33 +480,128 @@ class ADVAIPBL_Notification_Manager
             return false;
         }
 
-        $payload = [
+        $default_payload = [
             'content' => $message,
             'text'    => $message,
         ];
 
-        $args = [
-            'body'    => wp_json_encode($payload),
-            'headers' => [
-                'Content-Type' => 'application/json',
-            ],
-            'timeout' => 10,
-        ];
-
         $success = false;
         foreach ($urls as $url) {
-            $response = wp_remote_post($url, $args);
+            $parsed_url = wp_parse_url($url);
+            $scheme = isset($parsed_url['scheme']) ? strtolower((string) $parsed_url['scheme']) : '';
+            $host = isset($parsed_url['host']) ? strtolower((string) $parsed_url['host']) : '';
+            $path = isset($parsed_url['path']) ? (string) $parsed_url['path'] : '';
+
+            if ($scheme !== 'https' || empty($host)) {
+                $this->plugin->log_event(
+                    'Skipped push notification: webhook URL must use HTTPS.',
+                    'warning',
+                    ['webhook_url' => $this->mask_webhook_url($url)]
+                );
+                continue;
+            }
+
+            $target_url = $url;
+            $payload = $default_payload;
+
+            if ($host === 'api.telegram.org' && stripos($path, '/bot') === 0) {
+                $query_str = isset($parsed_url['query']) ? (string) $parsed_url['query'] : '';
+                $query_params = [];
+                if (!empty($query_str)) {
+                    parse_str($query_str, $query_params);
+                }
+
+                $telegram_payload = [
+                    'text'                     => $this->format_message_for_telegram_html($message),
+                    'parse_mode'               => 'HTML',
+                    'disable_web_page_preview' => true,
+                ];
+                if (!empty($query_params['chat_id'])) {
+                    $telegram_payload['chat_id'] = sanitize_text_field((string) $query_params['chat_id']);
+                    $target_url = strtok($url, '?');
+                }
+                if (!empty($query_params['message_thread_id'])) {
+                    $telegram_payload['message_thread_id'] = absint($query_params['message_thread_id']);
+                }
+                $payload = $telegram_payload;
+            }
+
+            $args = [
+                'body'        => wp_json_encode($payload),
+                'headers'     => [
+                    'Content-Type' => 'application/json',
+                ],
+                'timeout'     => 5,
+                'redirection' => 0,
+                'sslverify'   => true,
+            ];
+
+            $response = wp_safe_remote_post($target_url, $args);
 
             if (is_wp_error($response)) {
-                $this->plugin->log_event('Failed to send push notification: ' . $response->get_error_message(), 'error', ['webhook_url' => $url]);
+                $this->plugin->log_event('Failed to send push notification: ' . $response->get_error_message(), 'error', ['webhook_url' => $this->mask_webhook_url($url)]);
             } elseif (wp_remote_retrieve_response_code($response) >= 300) {
-                $this->plugin->log_event('Push notification sent, but received an error response code: ' . wp_remote_retrieve_response_code($response), 'warning', ['webhook_url' => $url]);
+                $this->plugin->log_event('Push notification sent, but received an error response code: ' . wp_remote_retrieve_response_code($response), 'warning', ['webhook_url' => $this->mask_webhook_url($url)]);
             } else {
                 $success = true;
             }
         }
 
         return $success;
+    }
+
+    /**
+     * Masks secret path tokens and query parameters in a webhook URL before logging.
+     *
+     * @param string $url Raw webhook URL.
+     * @return string Masked URL containing only scheme and host.
+     */
+    private function mask_webhook_url($url)
+    {
+        $parsed = wp_parse_url($url);
+        if (empty($parsed['host'])) {
+            return '[invalid_webhook_url]';
+        }
+        $scheme = !empty($parsed['scheme']) ? strtolower((string) $parsed['scheme']) : 'https';
+        return $scheme . '://' . strtolower((string) $parsed['host']) . '/***';
+    }
+
+    /**
+     * Converts Slack-style mrkdwn webhook messages into clean Telegram HTML format.
+     *
+     * @param string $message Raw webhook message.
+     * @return string Telegram HTML formatted message.
+     */
+    private function format_message_for_telegram_html($message)
+    {
+        $emoji_map = [
+            ':rocket:'         => "\xF0\x9F\x9A\x80",
+            ':shield:'         => "\xF0\x9F\x9B\xA1\xEF\xB8\x8F",
+            ':dna:'            => "\xF0\x9F\xA7\xAC",
+            ':warning:'        => "\xE2\x9A\xA0\xEF\xB8\x8F",
+            ':lock:'           => "\xF0\x9F\x94\x92",
+            ':rotating_light:' => "\xF0\x9F\x9A\xA8",
+            ':no_entry:'       => "\xE2\x9B\x94",
+        ];
+
+        $text = str_replace(array_keys($emoji_map), array_values($emoji_map), (string) $message);
+        $text = preg_replace('/^>\s?/m', '', $text);
+        $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        $code_placeholders = [];
+        $text = preg_replace_callback('/`([^`\r\n]+)`/', function ($matches) use (&$code_placeholders) {
+            $key = '%%AIBCODE' . count($code_placeholders) . '%%';
+            $code_placeholders[$key] = '<code>' . $matches[1] . '</code>';
+            return $key;
+        }, $text);
+
+        $text = preg_replace('/\*([^\*\r\n]+)\*/', '<b>$1</b>', $text);
+
+        if (!empty($code_placeholders)) {
+            $text = str_replace(array_keys($code_placeholders), array_values($code_placeholders), $text);
+        }
+
+        return $text;
     }
 
     /**
@@ -843,6 +938,63 @@ class ADVAIPBL_Notification_Manager
                 $message_lines[] = sprintf('> • ... and %d more.', $count - 3);
             }
             $this->execute_webhook_send(implode("\n", $message_lines));
+        }
+    }
+
+    /**
+     * Sends an immediate critical security alert via Webhook (Push) and/or Email.
+     *
+     * @param string $title         Alert title.
+     * @param array  $details_lines Plain-text detail lines.
+     */
+    public function send_critical_security_alert($title, array $details_lines = [])
+    {
+        $options = $this->plugin->options;
+        if (empty($options['enable_critical_audit_alerts'])) {
+            return;
+        }
+
+        $channel = $options['critical_audit_alert_channel'] ?? 'both';
+        if (!in_array($channel, ['both', 'email', 'webhook'], true)) {
+            $channel = 'both';
+        }
+
+        $site_name = get_bloginfo('name');
+
+        if (in_array($channel, ['both', 'webhook'], true) && !empty($options['enable_push_notifications'])) {
+            $push_lines = [
+                sprintf('*:rotating_light: [%s] Critical Security Alert: %s*', $site_name, $title),
+            ];
+            foreach ($details_lines as $line) {
+                $push_lines[] = '> • ' . $line;
+            }
+            $this->execute_webhook_send(implode("\n", $push_lines));
+        }
+
+        if (in_array($channel, ['both', 'email'], true)) {
+            $dedicated_email = trim((string) ($options['critical_audit_alert_email'] ?? ''));
+            if (!empty($dedicated_email) && is_email($dedicated_email)) {
+                $to = $dedicated_email;
+            } elseif (!empty($options['notification_email']) && is_email($options['notification_email'])) {
+                $to = $options['notification_email'];
+            } else {
+                $to = get_option('admin_email');
+            }
+
+            if (!empty($to) && is_email($to)) {
+                $subject = sprintf('[%s] Security Alert: %s', $site_name, $title);
+                $html_items = '';
+                foreach ($details_lines as $line) {
+                    $html_items .= '<li>' . esc_html($line) . '</li>';
+                }
+                $content_html = '<p><strong>' . esc_html($title) . '</strong></p><ul>' . $html_items . '</ul>';
+                $audit_url = admin_url('admin.php?page=advaipbl_settings_page&tab=logs&sub-tab=audit_log');
+                $body = $this->get_html_email_template($title, $content_html, $audit_url);
+
+                add_filter('wp_mail_content_type', [$this, 'set_html_mail_content_type']);
+                wp_mail($to, $subject, $body);
+                remove_filter('wp_mail_content_type', [$this, 'set_html_mail_content_type']);
+            }
         }
     }
 }

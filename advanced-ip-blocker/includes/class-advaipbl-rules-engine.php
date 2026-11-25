@@ -74,7 +74,7 @@ class ADVAIPBL_Rules_Engine
         $sanitized_rule['name'] = isset($rule_data['name']) ? sanitize_text_field($rule_data['name']) : 'Untitled Rule';
         $sanitized_rule['is_active'] = isset($rule_data['is_active']) ? filter_var($rule_data['is_active'], FILTER_VALIDATE_BOOLEAN) : true;
 
-        $allowed_actions = ['block', 'challenge', 'challenge_automatic', 'challenge_turnstile', 'challenge_hcaptcha', 'score', 'allow', 'rate_limit'];
+        $allowed_actions = ['block', 'challenge', 'challenge_automatic', 'challenge_turnstile', 'challenge_hcaptcha', 'score', 'allow', 'rate_limit', 'log'];
         if (!isset($rule_data['action']) || !in_array($rule_data['action'], $allowed_actions, true)) {
             return false; // Fail-safe: Reject the entire rule if the action is unknown
         }
@@ -589,6 +589,18 @@ class ADVAIPBL_Rules_Engine
                 );
 
                 $this->plugin->threat_score_manager->increment_score($ip, $points, 'advanced_rule', ['rule_name' => $rule_name]);
+
+                return false;
+
+            case 'log':
+                $log_data['simulated'] = true;
+
+                $this->plugin->log_specific_error(
+                    'advanced_rule',
+                    $ip,
+                    $log_data,
+                    'info'
+                );
 
                 return false;
 

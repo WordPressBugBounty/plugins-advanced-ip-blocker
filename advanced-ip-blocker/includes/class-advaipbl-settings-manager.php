@@ -113,9 +113,9 @@ class ADVAIPBL_Settings_Manager
         add_settings_field('advaipbl_send_test_email_button', __('Send Test Email', 'advanced-ip-blocker'), [ $this, 'send_test_email_button_callback' ], $page, 'advaipbl_email_notifications_section');
 
         add_settings_section('advaipbl_push_notifications_section', null, null, $page);
-        add_settings_field('advaipbl_enable_push_notifications', __('Enable Push Notifications', 'advanced-ip-blocker'), [$this, 'switch_field_callback'], $page, 'advaipbl_push_notifications_section', ['name' => 'enable_push_notifications', 'label' => __('Send real-time alerts via webhooks.', 'advanced-ip-blocker')]);
+        add_settings_field('advaipbl_enable_push_notifications', __('Enable Push Notifications', 'advanced-ip-blocker'), [$this, 'switch_field_callback'], $page, 'advaipbl_push_notifications_section', ['name' => 'enable_push_notifications', 'label' => __('Send real-time alerts via webhooks.', 'advanced-ip-blocker'), 'help_url' => 'https://advaipbl.com/push-notifications-webhooks-slack-discord-telegram/']);
 
-        add_settings_field('advaipbl_push_webhook_urls', __('Push Webhook URLs', 'advanced-ip-blocker'), [$this, 'textarea_field_callback'], $page, 'advaipbl_push_notifications_section', ['name' => 'push_webhook_urls', 'description' => __('One URL per line.', 'advanced-ip-blocker')]);
+        add_settings_field('advaipbl_push_webhook_urls', __('Push Webhook URLs', 'advanced-ip-blocker'), [$this, 'textarea_field_callback'], $page, 'advaipbl_push_notifications_section', ['name' => 'push_webhook_urls', 'description' => __('One URL per line. Supports Slack, Discord, Microsoft Teams, and Telegram Bot API (e.g. https://api.telegram.org/botTOKEN/sendMessage?chat_id=CHAT_ID).', 'advanced-ip-blocker')]);
 
         add_settings_field('advaipbl_push_mentions', __('Mentions to Trigger Push', 'advanced-ip-blocker'), [$this, 'textarea_field_callback'], $page, 'advaipbl_push_notifications_section', ['name' => 'push_mentions', 'rows' => 3, 'class' => 'regular-text', 'description' => __('Optional. To force a push notification on Slack/Discord, add a mention like <code>@here</code>, <code>@channel</code>, or a specific <code>@username</code>. Add one per line if needed.', 'advanced-ip-blocker')]);
         add_settings_field('advaipbl_push_critical_only', __('Send Critical Alerts Only', 'advanced-ip-blocker'), [$this, 'switch_field_callback'], $page, 'advaipbl_push_notifications_section', ['name' => 'push_critical_only', 'label' => __('Only send alerts for instant blocks (WAF, Honeypot, etc.), not for threshold-based blocks (404, Login).', 'advanced-ip-blocker')]);
@@ -1325,6 +1325,39 @@ class ADVAIPBL_Settings_Manager
         );
 
         add_settings_field(
+            'advaipbl_enable_critical_audit_alerts',
+            __('Critical Admin & Privilege Escalation Alerts', 'advanced-ip-blocker'),
+            [$this, 'switch_field_callback'],
+            $page,
+            'advaipbl_internal_security_section',
+            [
+                'name' => 'enable_critical_audit_alerts',
+                'label' => __('Send immediate alerts when a new Administrator is created, a user is promoted to Administrator, public registration/default role is escalated, or an Admin logs in from a new country.', 'advanced-ip-blocker'),
+                'help_url' => 'https://advaipbl.com/push-notifications-webhooks-slack-discord-telegram/'
+            ]
+        );
+
+        add_settings_field(
+            'advaipbl_critical_audit_alert_channel',
+            __('Critical Alerts Delivery Channel', 'advanced-ip-blocker'),
+            [$this, 'critical_audit_alert_channel_callback'],
+            $page,
+            'advaipbl_internal_security_section'
+        );
+
+        add_settings_field(
+            'advaipbl_critical_audit_alert_email',
+            __('Critical Alerts Email', 'advanced-ip-blocker'),
+            [$this, 'email_field_callback'],
+            $page,
+            'advaipbl_internal_security_section',
+            [
+                'name' => 'critical_audit_alert_email',
+                'label' => __('Optional. Dedicated email for critical security alerts (e.g., agency security inbox). Leave empty to use Notification Email or WordPress admin email.', 'advanced-ip-blocker')
+            ]
+        );
+
+        add_settings_field(
             'advaipbl_enable_fim',
             __('Enable File Integrity Monitor', 'advanced-ip-blocker'),
             [$this, 'switch_field_callback'],
@@ -1333,7 +1366,8 @@ class ADVAIPBL_Settings_Manager
             [
                 'name' => 'enable_fim', 'fim_scan_uploads', 'fim_enable_raw', 'fim_enable_regex', 'fim_enable_domains', 'fim_enable_md5', 'fim_enable_sha256',
                 'label' => __('Monitor critical WordPress files for unauthorized changes.', 'advanced-ip-blocker'),
-                'description' => __('Automatically scans core files (wp-config.php, .htaccess, index.php) daily for modifications.', 'advanced-ip-blocker')
+                'description' => __('Automatically scans core files (wp-config.php, .htaccess, index.php) daily for modifications.', 'advanced-ip-blocker'),
+                'help_url' => 'https://advaipbl.com/file-integrity-monitor-malware-scanner/'
             ]
         );
 
@@ -1535,7 +1569,7 @@ class ADVAIPBL_Settings_Manager
             'enable_waf', 'enable_intelligent_waf', 'enable_cloud_advanced_rules', 'enable_geoblocking', 'enable_honeypot_blocking',
             'enable_user_agent_blocking', 'rate_limiting_enable', 'show_admin_bar_menu',
             'enable_spamhaus_asn', 'enable_manual_asn',
-            'enable_push_notifications', 'push_critical_only', 'auto_whitelist_admin',
+            'enable_push_notifications', 'push_critical_only', 'enable_critical_audit_alerts', 'auto_whitelist_admin',
             'allow_telemetry',
             'enable_threat_scoring',
             'enable_signature_engine',
@@ -1595,6 +1629,7 @@ class ADVAIPBL_Settings_Manager
             'xmlrpc_protection_mode', 'geolocation_method', 'trusted_proxies', 'abuseipdb_api_key', 'abuseipdb_action',
             'cf_api_token', 'cf_zone_id', 'community_blocking_action', 'scan_frequency', 'scan_notification_email',
             'fim_alert_email', 'api_token_v3', 'fim_excluded_paths', 'fim_scan_frequency',
+            'critical_audit_alert_channel', 'critical_audit_alert_email',
             'geo_challenge_mode', 'lockdown_404_challenge_mode', 'lockdown_403_challenge_mode',
             'xmlrpc_lockdown_challenge_mode', 'login_lockdown_challenge_mode', 'signature_challenge_mode',
             'under_attack_mode', 'under_attack_challenge_mode', 'under_attack_notification_email', 'under_attack_excluded_urls', 'under_attack_alerts',
@@ -3097,6 +3132,22 @@ class ADVAIPBL_Settings_Manager
                 ?>
             </p>
         </div>
+        <?php
+    }
+
+    /**
+     * Renders the delivery channel selector for Critical Admin & Privilege Escalation Alerts.
+     */
+    public function critical_audit_alert_channel_callback()
+    {
+        $current = $this->plugin->options['critical_audit_alert_channel'] ?? 'both';
+        ?>
+        <select name="advaipbl_settings[critical_audit_alert_channel]">
+            <option value="both" <?php selected($current, 'both'); ?>><?php esc_html_e('Email & Webhook (Both)', 'advanced-ip-blocker'); ?></option>
+            <option value="webhook" <?php selected($current, 'webhook'); ?>><?php esc_html_e('Webhook Only (Slack / Discord / Telegram)', 'advanced-ip-blocker'); ?></option>
+            <option value="email" <?php selected($current, 'email'); ?>><?php esc_html_e('Email Only', 'advanced-ip-blocker'); ?></option>
+        </select>
+        <p class="description"><?php esc_html_e('Choose where critical security alerts should be delivered. Webhooks require Push Notifications to be enabled with at least one webhook URL.', 'advanced-ip-blocker'); ?></p>
         <?php
     }
 }

@@ -144,4 +144,34 @@ jQuery(document).ready(function ($) {
 
     initPerPageSelector();
 
+    $('body').on('click', '#advaipbl-copy-support-report-btn', function () {
+        const $btn = $(this);
+        const $textarea = $('#advaipbl-support-report-text');
+        if (!$textarea.length) {
+            return;
+        }
+        const reportText = $textarea.val();
+        const originalHtml = $btn.html();
+        const copiedText = $btn.data('copied-text') || 'Copied!';
+
+        const showCopied = function () {
+            $btn.text(copiedText);
+            setTimeout(function () {
+                $btn.html(originalHtml);
+            }, 2000);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(reportText).then(showCopied).catch(function () {
+                $textarea.trigger('select');
+                document.execCommand('copy');
+                showCopied();
+            });
+        } else {
+            $textarea.trigger('select');
+            document.execCommand('copy');
+            showCopied();
+        }
+    });
+
 });

@@ -3916,10 +3916,17 @@ class ADVAIPBL_Main
         $table_audit = $wpdb->prefix . 'advaipbl_activity_log';
         $table_blocked = $wpdb->prefix . 'advaipbl_blocked_ips';
 
-        $table_missing = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_audit)) !== $table_audit) // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                      || ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_blocked)) !== $table_blocked); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $needs_version_upgrade = version_compare($current_db_version, ADVAIPBL_DB_VERSION, '<');
+        $table_missing = false;
+        if ($needs_version_upgrade || !get_transient('advaipbl_db_check_cooldown')) {
+            $table_missing = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_audit)) !== $table_audit) // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                          || ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_blocked)) !== $table_blocked); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        }
 
-        if (version_compare($current_db_version, ADVAIPBL_DB_VERSION, '<') || $table_missing) {
+        if ($needs_version_upgrade || $table_missing) {
+            if ($table_missing) {
+                set_transient('advaipbl_db_check_cooldown', 1, 15 * MINUTE_IN_SECONDS);
+            }
             self::setup_database_tables();
 
             $default_asns = [
@@ -4394,7 +4401,7 @@ class ADVAIPBL_Main
             severity VARCHAR(20) NOT NULL,
             details LONGTEXT NULL,
             ip_address VARCHAR(100) NOT NULL,
-            timestamp DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             KEY event_type (event_type),
             KEY user_id (user_id),
@@ -4867,8 +4874,13 @@ class ADVAIPBL_Main
                     /* translators: %s is a placeholder */
                     $message = sprintf(__('Challenged by Advanced Rule: %s', 'advanced-ip-blocker'), $details['rule_name'] ?? 'N/A');
                 } else {
-                    /* translators: %s is a placeholder */
-                    $message = sprintf(__('Threat score added by Advanced Rule: %s', 'advanced-ip-blocker'), $details['rule_name'] ?? 'N/A');
+                    if (!empty($details['simulated'])) {
+                        /* translators: %s is a placeholder */
+                        $message = sprintf(__('Simulated match (Log Only) by Advanced Rule: %s', 'advanced-ip-blocker'), $details['rule_name'] ?? 'N/A');
+                    } else {
+                        /* translators: %s is a placeholder */
+                        $message = sprintf(__('Threat score added by Advanced Rule: %s', 'advanced-ip-blocker'), $details['rule_name'] ?? 'N/A');
+                    }
                 }
                 break;
 
@@ -6191,6 +6203,9 @@ class ADVAIPBL_Main
             'enable_push_notifications' => '0',
             'push_webhook_urls' => '',
             'push_critical_only' => '0',
+            'enable_critical_audit_alerts' => '0',
+            'critical_audit_alert_channel' => 'both',
+            'critical_audit_alert_email' => '',
             'push_mentions' => '',
             'signature_notification_frequency' => 'disabled',
             'signature_notification_recipient' => 'admin',

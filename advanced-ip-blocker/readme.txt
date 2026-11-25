@@ -6,7 +6,7 @@ Tags: security, firewall, waf, geoblocking, 2fa
 Requires at least: 5.9
 Tested up to: 7.1
 Tested up to ClassicPress: 2.x
-Stable tag: 8.13.28
+Stable tag: 8.13.29
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -21,54 +21,42 @@ A complete WordPress security firewall: blocks IPs, bots, countries & ASN. Inclu
 > To ensure maximum security and access to all features, we strongly recommend using **PHP 8.1 or higher**. Some advanced features (like the local MaxMind database or full 2FA management via WP-CLI) require PHP 8.1.
 
 **Key Features:**
-*   **File Integrity Scanner (Beta):** Instantly detect unauthorized changes to core WordPress files and your active plugins/themes. A vital tool to detect malware infections or backdoor placements on your server.
+*   **Critical Admin & Privilege Escalation Alerts:** Receive immediate Email and/or Push notifications (with an optional dedicated agency security email) whenever a new Administrator is created, a user is promoted to Administrator, public registration or default admin role settings are modified, or an Administrator logs in from a new country.
+*   **Push Notifications (Slack, Discord, Teams & Native Telegram Bot API):** Get real-time security alerts delivered to your team channels, including native Telegram Bot API support with HTML formatting and forum topic (`message_thread_id`) routing.
+*   **Advanced Rules Engine with Dry-Run (`Log Only`) Mode:** Create powerful, custom security rules with multiple conditions (IP, Country, ASN, URI, User-Agent, Request Method, Referer, Username) and actions (Block, Challenge, Rate Limit, Threat Score, or `Log Only` simulation to safely test rules in production without blocking legitimate traffic).
+*   **Firewall & Proxy Diagnostics + Anonymized Support Report:** Run instant local checks for Proxy/Whitelist misconfigurations, active security/WAF plugin conflicts, and internal DB/FIM/OPcache health, and copy a 100% anonymized technical report in one click.
+*   **File Integrity Monitor & Malware Scanner:** Automatically scans WordPress core files, active plugins/themes, and the `uploads` directory for malware, hidden PHP shells, and unauthorized modifications. Safely neutralize threats in an encrypted Quarantine Vault, with built-in graceful degradation if server antivirus software quarantines the scanner engine.
 *   **Admin Access Control:** Granular control over which administrators can access the plugin's configuration dashboard. Restrict plugin management while keeping firewall rules intact for all editors and admins.
-*   **Hardening & Core Protection:** Powerful tools to disable WordPress application passwords, turn off the dangerous built-in file editor, block PHP execution in the uploads folder, and hide the WordPress version from attackers.
-*   **Intelligent Zero-Day WAF Sync:** Automatically download and apply critical WAF signatures from the AIB Central Server every day. Stay protected against zero-day vulnerabilities (like wp2shell) without needing to update the plugin manually! The rules run completely independent of your custom WAF configuration.
+*   **Hardening & Core Protection:** Powerful tools to disable WordPress application passwords, turn off the built-in file editor, block PHP execution in the uploads folder, protect REST API user endpoints from enumeration, and hide the WordPress version from attackers.
+*   **Intelligent Zero-Day WAF Sync:** Automatically download and apply critical WAF signatures from the AIB Central Server. Stay protected against zero-day vulnerabilities without needing to update the plugin manually, running completely independent of your custom WAF configuration.
 *   **Block Ghost IPs:** Automatically block IPs without ASN and Reverse DNS to stop anonymous traffic (Warning: Could cause false positives if rDNS is misconfigured by ISPs).
 *   **Captcha Integrations (Turnstile & hCaptcha):** Seamlessly integrate modern verification challenges like Cloudflare Turnstile and hCaptcha, with granular control per module and a smart fallback to our invisible JS Challenge to prevent accidental lockouts.
-*   **Rate Limiting Advanced Rules:** Create highly specific rate limits for different endpoints. For example, set a strict limit with a Turnstile challenge for `/login`, while keeping a more generous limit with a temporary block for your main API, all without affecting the rest of the site.
+*   **Rate Limiting Advanced Rules:** Create highly specific rate limits for different endpoints. Set a strict limit with a Turnstile challenge for `/login`, while keeping a more generous limit with a temporary block for your main API, all without affecting the rest of the site.
 *   **Distributed Attack Protection (Auto-Panic):** Automatically shields your entire site with a global JS challenge during massive traffic spikes, keeping your server online while intelligently bypassing trusted bots and excluded routes.
 *   **IP & ASN Diagnostics Tool:** A complete Inspector tool integrated directly into the admin bar. Quickly audit any IP or ASN against your Geolocation database, Threat Scoring system, Spamhaus drops, and manual blocking rules in real-time.
-*   **Advanced Rules Import/Export:** Seamlessly migrate or backup your complex custom security rules across multiple WordPress websites. With full JSON validation, structural deduplication, and "cost-zero" client-side file generation, agency users can clone their perfect firewall setups in seconds.
-*   **Granular JS Challenge Modes:** You can now choose exactly how the security challenge behaves. Select "Managed" for ultimate security requiring human interaction (a checkbox), or "Automatic" for an invisible, transparent Proof-of-Work execution that stops bots silently. Apply different modes per module!
-*   **Country Selector Copy/Paste:** Say goodbye to manually selecting 50+ countries. You can now instantly copy and paste a raw list of 2-letter country codes directly into Geoblocking, Geo-Challenge, and Whitelist Login fields.
-*   **AIB Cloud Network V3:** Upgrade to the next-generation distributed threat intelligence network. The new API V3 provides secure, individual API Keys per site, drastically improving synchronization reliability, threat telemetry, and global network stability.
-*   **Whitelist Login Countries (with Threat Scoring Integration):** Take absolute control over administrative access. Easily restrict your WordPress login page and XML-RPC to only allow connections from specific, whitelisted countries, automatically accumulating Threat Score points and triggering global hard-blocks for persistent bots while keeping the door open for legitimate travelers.
-*   **(IMPROVED) Bulk Import/Export for Blocked IPs & Whitelist:** Seamlessly import massive lists of IPs via CSV or manual entry. The system now features a bulletproof "Bulk Import" type, strict duration inheritance, and intelligent conflict resolution.
-*   **Internal Security & Forensics:** A complete audit suite solely for WordPress. Track every sensitive event (plugin installs, settings changes, user logins) and monitor your critical files for unauthorized modifications with the integrated File Integrity Monitor.
-*   **Activity Audit Log:** Gain complete visibility into what's happening on your site. Who deactivated a plugin? Who changed a setting? The Audit Log answers these questions with timestamped, immutable records.
-*   **Deep Scan Email Reports:** Get a weekly security summary delivered to your inbox, detailing pending updates, vulnerability status, and recent attack trends.
-*   **Username Blocking & Rules:** Gain granular control over login security. Creating Advanced Rules to block, challenge, or score specific usernames (e.g., "admin", "test").
-*   **Enhanced Lockdown Notifications:** Distributed Lockdowns (404/403) now fully support Email and Push notifications, ensuring you never miss a critical security event.
-*   **Improved Logging:** New "Endpoint Challenge" event type provides deeper visibility into challenges served during automated lockdowns.
-*   **Server IP Reputation Check. Instantly audit your web server's IP address against major blacklists (Spamhaus, AbuseIPDB) to diagnose SEO and email delivery issues.
-*   **HTTP Security Headers.** Easily configure essential security headers like HSTS, X-Frame-Options, and Permissions-Policy to harden your site against clickjacking, sniffing, and other browser-based attacks. Includes a "Report-Only" mode for CSP.
-*   **Site Health & Vulnerability Scanner. Audit your WordPress environment instantly. Detects outdated plugins, insecure PHP versions, and checks your installed plugins against a database of 30,000+ known vulnerabilities.
-*   **PERFORMANCE BOOST: High-Speed Community Database. Migrated the "Community Defense Network" blocklist to a dedicated, indexed database table. This allows checking thousands of malicious IPs in microseconds with zero impact on site memory usage.
-*   **Community Defense Network. Join forces with other WordPress admins. The plugin now shares anonymous attack data to build a global, real-time blocklist of verified threats. Protect your site with community-powered intelligence.
-*   **Auto-Cleaning Logic. Smart expiration handling ensures your blocklists stay fresh and performant, automatically removing stale IPs from both the database and external firewalls (Cloudflare/.htaccess).
-*   **Cloud Edge Defense (Cloudflare). Connect your site directly to Cloudflare's global network. Automatically sync your blocklists to the cloud to stop attackers before they reach your server. Zero server load protection.
-*   **Server-Level Firewall (.htaccess). Extreme performance upgrade. Write blocking rules and file hardening protections directly to your .htaccess file. Blocks threats instantly without loading PHP or WordPress.
-*   **IMPROVED: Smart Bot Verification. Enhanced logic to correctly identify legitimate traffic from iOS devices (iCloud Private Relay) and social media previews, eliminating false positives while keeping impostors out.
-*   **File Hardening.** Protect your most sensitive files (`wp-config.php`, `readme.html`, `.git`) at the server level with a single click.
-*   **AbuseIPDB Integration.** Proactively block attackers before they strike. The plugin can now check visitor IPs against AbuseIPDB's real-time, crowdsourced database of malicious IPs and block those with a high abuse score on their very first request.
-*   **Edge Firewall Mode!** Protect any PHP file or standalone application within your WordPress directory (even if it's not part of WordPress). Ideal for securing custom scripts, legacy applications, or folders like `/scan/`. (Requires manual configuration).
-*   **Advanced Rules Engine!** Create powerful, custom security rules with multiple conditions (IP, Country, ASN, URI, User-Agent, Request Method, Referer) and actions (Block, Challenge, or add Threat Score).
-*   **Known Bot Verification.** A powerful new security layer that uses reverse DNS lookups to verify legitimate crawlers like Googlebot and Bingbot. This completely neutralizes attackers who try to bypass security rules by faking their User-Agent, assigning high threat scores to impostors.
-*   **Verify Monitoring Bots (IP List).** A brand new feature that downloads and caches official IP lists from popular uptime monitoring services (like UptimeRobot and Pingdom) to ensure they are never incorrectly blocked or challenged.
-*   **Onboarding Setup Wizard.** A brand new step-by-step wizard that guides new users through the essential security configurations (IP whitelisting, WAF, and bot traps) in under a minute, ensuring a strong security posture from day one.
-*   **Major Refactor: Codebase Modernization.** The entire plugin architecture has been refactored into a modern, modular structure. Logic for admin pages, AJAX, actions, and settings is now handled by dedicated classes, making the plugin more stable, performant, and easier to maintain and extend in the future.
-*   **Advanced IP Spoofing Protection.** A zero-trust "Trusted Proxies" system ensures the plugin always identifies the true visitor IP, even behind complex setups like Cloudflare or a custom reverse proxy. It neutralizes attacks that attempt to fake their IP, preventing block evasion and the framing of innocent users.
-*   **Geo-Challenge.** A smarter way to handle traffic from high-risk countries. Instead of a hard block, it presents a quick, invisible JavaScript challenge that stops bots but is seamless for human visitors. This reduces unwanted traffic without affecting potential legitimate users.
-*   **ENHANCEMENT: Full Bulk-Action Support.** IP management is now faster than ever. Both the Whitelist and the Blocked IPs list now support full bulk actions, allowing you to select and remove multiple entries at once, or unblock all IPs with a single click.
-*   **Endpoint Lockdown Mode:** Automatically shields `wp-login.php` and `xmlrpc.php` with a JavaScript challenge during sustained distributed attacks, preventing server overload.
-*   **Two-Factor Authentication (2FA):** Secure user accounts with industry-standard TOTP authentication, backup codes, role enforcement, and a central admin management dashboard.
-*   **IP Trust & Threat Scoring System:** An intelligent defense that assigns "threat points" to IPs for malicious actions, blocking them only when they reach a configurable score. More accurate and context-aware than simple rules.
-*   **Attack Signature Engine:** Proactively stops distributed botnet attacks by identifying and blocking the attacker's "fingerprint" (signature) instead of just individual IPs.
-*   **Web Application Firewall (WAF):** Block malicious requests (SQLi, XSS, etc.) with a customizable ruleset.
-*   **File Integrity Monitor & Quarantine Vault:** Automatically scans WordPress core files and the uploads directory for malware, unauthorized modifications, and hidden PHP shells. Safely neutralize threats by moving them to an encrypted Quarantine Vault.
-*   **And much more:** Rate Limiting, Country & ASN Blocking (with Spamhaus support), ASN Whitelisting, Push Notifications, Google reCAPTCHA, Honeypots, Active User Session Management, and Full WP-CLI Support.
+*   **Advanced Rules Import/Export:** Seamlessly migrate or backup your custom security rules across multiple WordPress websites with full JSON validation, structural deduplication, and client-side file generation.
+*   **Granular JS Challenge Modes:** Choose between "Managed" (human interaction checkbox) and "Automatic" (invisible Proof-of-Work execution) per security module.
+*   **Country Selector Copy/Paste:** Instantly copy and paste a raw list of 2-letter country codes directly into Geoblocking, Geo-Challenge, and Whitelist Login fields.
+*   **AIB Cloud Network V3:** Next-generation distributed threat intelligence network with individual API Keys per site, fast indexed database lookups (`wp_advaipbl_community_ips`), and optimized background synchronization.
+*   **Whitelist Login Countries (with Threat Scoring Integration):** Restrict your WordPress login page and XML-RPC to only allow connections from specific, whitelisted countries, accumulating Threat Score points for persistent bots while keeping access open for legitimate travelers.
+*   **Bulk Import/Export & Bulk Actions:** Import massive lists of IPs via CSV or manual entry with strict duration inheritance and conflict resolution, plus full bulk-action management for Whitelist and Blocked IPs.
+*   **Internal Security & Forensics (Activity Audit Log):** Track every sensitive WordPress event (plugin installs, settings changes, role changes, user logins) with timestamped, immutable records.
+*   **Deep Scan & Vulnerability Scanner:** Audit your WordPress environment instantly against a database of 30,000+ known vulnerabilities, with optional scheduled email security summaries.
+*   **Server IP Reputation Check:** Instantly audit your web server's IP address against major blacklists (Spamhaus, AbuseIPDB) to diagnose SEO and email delivery issues.
+*   **HTTP Security Headers:** Easily configure HSTS, X-Frame-Options, X-Content-Type-Options, CSP (including Report-Only mode), and Permissions-Policy.
+*   **Cloud Edge Defense (Cloudflare):** Connect your site directly to Cloudflare's global network and automatically sync your blocklists to stop attackers at the edge with zero server load.
+*   **Server-Level Firewall (.htaccess) & File Hardening:** Write blocking rules and protect sensitive files (`wp-config.php`, `readme.html`, `.git`) directly at the Apache/LiteSpeed level before PHP or WordPress loads.
+*   **Auto-Cleaning Logic:** Smart expiration handling automatically removes stale IPs from both the local database and external firewalls (Cloudflare / `.htaccess`).
+*   **AbuseIPDB Integration:** Proactively check unknown visitor IPs against AbuseIPDB's real-time crowdsourced database and block high-risk actors on their very first request.
+*   **Edge Firewall Mode:** Protect any standalone PHP file or non-WordPress folder on your server using `auto_prepend_file`.
+*   **Smart & Known Bot Verification:** Uses reverse DNS lookups to verify legitimate crawlers (Googlebot, Bingbot), supports official uptime monitoring bot IP lists (UptimeRobot, Pingdom), and recognizes legitimate iOS iCloud Private Relay and social preview traffic.
+*   **Advanced IP Spoofing Protection (Trusted Proxies):** Zero-trust Trusted Proxies system with one-click Quick Add presets for Cloudflare, Fastly, and QUIC.cloud CIDRs so the plugin always resolves the true visitor IP.
+*   **Geo-Challenge & Endpoint Lockdown Mode:** Present a quick JavaScript challenge to high-risk countries or automatically shield `wp-login.php` and `xmlrpc.php` during sustained distributed attacks.
+*   **Two-Factor Authentication (2FA) & Active User Session Management:** Secure accounts with TOTP authentication, backup codes, role enforcement, and per-device session monitoring/termination.
+*   **IP Trust & Threat Scoring System:** Assigns contextual "threat points" to suspicious IPs and blocks them only when they reach your configured threshold.
+*   **Attack Signature Engine:** Proactively stops distributed botnets by identifying and challenging the attacker's fingerprint rather than just individual IPs.
+*   **Web Application Firewall (WAF):** Block SQLi, XSS, path traversal, and RCE attempts with customizable rulesets and exclusions.
+*   **And much more:** Onboarding Setup Wizard, Rate Limiting, Country & ASN Blocking (with Spamhaus support), ASN Whitelisting, Google reCAPTCHA, Honeypots, White-Label filter (`advaipbl_show_branding`), and Full WP-CLI Support.
 
 
 == Installation ==
@@ -79,6 +67,18 @@ A complete WordPress security firewall: blocks IPs, bots, countries & ASN. Inclu
 4.  **Crucial:** Visit `Security > Dashboard > System Status` to ensure your IP and your server's IP are whitelisted. Use the one-click buttons if they are not.
 
 == Frequently Asked Questions ==
+
+= How do Push Notifications (Slack, Discord, Microsoft Teams & Telegram) work? =
+You can receive real-time security alerts in your team chat channels under `Security > Settings > Notifications`. Paste one webhook URL per line for Slack, Discord, Microsoft Teams, or native Telegram Bot API (`https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=<CHAT_ID>`, with optional `&message_thread_id=<TOPIC_ID>` for forum groups). For step-by-step setup instructions, see our [Push Notifications & Webhooks Guide](https://advaipbl.com/push-notifications-webhooks-slack-discord-telegram/).
+
+= What are Critical Admin & Privilege Escalation Alerts? =
+Located under `Security > Settings > Internal Security & Forensics`, this feature sends immediate alerts (via Email, Push Webhooks, or Both, with an optional dedicated agency security email) whenever a high-risk administrative change occurs: a new Administrator account is created, an existing user is promoted to Administrator, public registration (`users_can_register`) is enabled, the default role is changed to Administrator, or an Administrator logs in from a new country.
+
+= What is the "Log Only (Simulate / Dry-Run)" mode in Advanced Rules? =
+When building a complex custom rule in the Advanced Rules Engine, you can select `Log Only (Simulate / Dry-Run)` as the action. The plugin will evaluate the rule against live traffic, increment hit counters, and record simulated matches in Security Logs without blocking or challenging visitors—allowing you to validate accuracy before switching the rule to Block or Challenge.
+
+= What is the Firewall & Proxy Diagnostics tool and Anonymized Support Report? =
+Inside `Security > Site Scanner`, the Local Scan includes a dedicated Firewall & Proxy Diagnostics card that checks for reverse-proxy/whitelist misconfigurations, conflicts with other active security/WAF plugins, and internal database/FIM/OPcache health. You can also click **Copy Anonymized Support Report** to copy a clean technical snapshot (with domains, IPs, emails, and API tokens automatically excluded) for troubleshooting or support tickets.
 
 = How does Admin Access Control work? =
 By default, all users with the Administrator role can access and configure Advanced IP Blocker. If you have multiple administrators but only want specific users to manage security settings, you can explicitly select them in the "Hardening & Core Protection" tab. The primary admin (ID 1) is always protected from lockouts. Other admins will not even see the "Security" menu.
@@ -113,7 +113,7 @@ Deep Scan (Vulnerability Audit): Checks your installed plugins and themes agains
 The Audit Log is your site's "black box". It records critical administrative actions such as plugin activations, settings changes, and file modifications. This helps you identify "who did what and when," which is essential for troubleshooting and security forensics.
 
 = How does the File Integrity Monitor (FIM) work? =
-The FIM acts as a forensic security layer. It takes cryptographic fingerprints of your most critical core files (like wp-config.php) to detect unauthorized modifications. Additionally, it recursively scans your `wp-content/uploads/` media folder to detect and alert you of hidden PHP web shells. If an anomaly is found, you can neutralize it instantly by sending it to the encrypted Quarantine Vault.
+The FIM acts as a forensic security layer. It takes cryptographic fingerprints of your most critical core files (like `wp-config.php`) and monitors plugins/themes to detect unauthorized modifications. Additionally, it recursively scans your `wp-content/uploads/` media folder to detect hidden PHP web shells and malware signatures, allowing you to neutralize threats in an encrypted Quarantine Vault. For full details, see our [File Integrity Monitor & Malware Scanner Guide](https://advaipbl.com/file-integrity-monitor-malware-scanner/).
 
 = Why did you move the Community Blocklist to a custom table? =
 To ensure maximum performance as the network grows. Storing thousands of IPs in standard WordPress options (wp_options) can slow down a site. By moving this data to a dedicated, indexed database table (wp_advaipbl_community_ips), we ensure that lookups are lightning-fast (O(1) complexity) and consume negligible memory, regardless of how many threats we track.
@@ -122,7 +122,7 @@ To ensure maximum performance as the network grows. Storing thousands of IPs in 
 It is a collaborative security feature where users share anonymized data about verified attacks (like SQL injections caught by the WAF or IPs flagged by AbuseIPDB). Our central server aggregates this data to create a global blocklist of active threats. You can choose to contribute data ("Join") and/or use the global list to protect your site ("Enable Blocking").
 
 = Does the Community Network slow down my site? =
-No. The data sharing happens in the background via a low-priority scheduled task (Cron) just a few times a day. The global blocklist is downloaded locally and cached, so checking an IP against it is instant (microseconds) and does not require external API calls.
+No. Queued attack reports are sent in the background via WP-Cron (hourly, only when there are pending reports) and the global blocklist is synchronized every 6 hours into a local indexed database table, so checking an IP against it is instant (microseconds) with zero external API calls during visitor requests.
 
 = How do I set up Cloud Edge Defense (Cloudflare)? =
 You need a free Cloudflare account and your domain must be using Cloudflare's nameservers.
@@ -141,13 +141,6 @@ Yes. Safety is our priority.
 The "Server-Level Firewall (.htaccess)" feature relies on Apache/LiteSpeed specific files. If you use Nginx (without Apache), these local rules will be ignored by the server.
 Recommendation: For Nginx users, we strongly recommend enabling the Cloud Edge Defense (Cloudflare) feature. It provides the same "pre-execution" blocking benefits but works on any server environment since the blocking happens in the cloud.
 
-= How should I configure the plugin for my specific website? =
-While every website's security needs are unique, here is a general guide to get you started. For a deep dive into every feature, please consult our [Comprehensive Feature Guide](https://advaipbl.com/comprehensive-feature-guide-advanced-ip-blocker/).
-*   **Essential First Steps (All Sites):** After installation, run the Setup Wizard or manually go to `Security > Dashboard > System Status` to whitelist your IP and your server's IP. Then, enable logging.
-*   **Blogs/Business Sites:** Enable the "IP Trust & Threat Scoring System", "WAF", "Rate Limiting", and "Spamhaus ASN Protection".
-*   **E-commerce/Membership Sites:** Enable "Two-Factor Authentication (2FA)" for admin roles and use "Geo-Challenge" instead of hard geoblocking for countries where you have customers. **Do not** use "Whitelist Login Access".
-*   **Sites with a CDN (Cloudflare):** Go to `Security > Settings > IP Detection` and add your CDN's ASN (e.g., `AS13335` for Cloudflare) to the "Trusted Proxies" list. This is critical for accurate IP detection.
-
 = What is AbuseIPDB Protection and how does it work? =
 
 AbuseIPDB is a global, crowdsourced project that tracks and reports malicious IP addresses in real-time. Our new integration allows the plugin to check the reputation of a new, unknown visitor against this database on their first visit. If the IP has been recently reported by others for activities like hacking, spam, or brute-force attacks, and its "abuse confidence score" is above your configured threshold, the plugin will block it instantly. This acts as a proactive shield against known bad actors, stopping them before they even have a chance to test your defenses. You can enable it and add your free API key under `Security > Settings > Threat Intelligence`.
@@ -159,7 +152,7 @@ This is an advanced security feature that checks if visitors claiming to be from
 This feature ensures your uptime monitoring services (like UptimeRobot, Pingdom, StatusCake, etc.) can always reach your site to check its status. By automatically downloading and updating official IP lists from these providers, the plugin safely whitelists them from rate limiting or blocking without exposing your site to attackers who might spoof their user agents.
 
 = What is "Trusted Proxies" and why do I need it? =
-This is a critical security feature that prevents IP spoofing. If your site is behind a service like Cloudflare, Varnish, or another reverse proxy, the server's direct connection IP (`REMOTE_ADDR`) will always be the proxy's IP, not the visitor's. The real visitor IP is sent in an HTTP header (e.g., `CF-Connecting-IP`). An attacker can fake this header. The "Trusted Proxies" setting tells the plugin: "Only trust these headers if the request comes from an IP address I know is my proxy." You can add IPs, CIDR ranges, or ASNs (like `AS13335` for Cloudflare) to this list under `Security > Settings > IP Detection`.
+This is a critical security feature that prevents IP spoofing. If your site is behind a service like Cloudflare, Varnish, or another reverse proxy, the server's direct connection IP (`REMOTE_ADDR`) will always be the proxy's IP, not the visitor's. The real visitor IP is sent in an HTTP header (e.g., `CF-Connecting-IP`). An attacker can fake this header. The "Trusted Proxies" setting tells the plugin: "Only trust these headers if the request comes from an IP address I know is my proxy." You can use the one-click **Quick Add** buttons for official Cloudflare, Fastly, or QUIC.cloud CIDR ranges (or manually add custom IPs, CIDR ranges, or ASNs) under `Security > Settings > IP Detection`.
 
 = What is Geo-Challenge? How is it different from Geoblocking? =
 **Geoblocking** is a hard block. It shows a "403 Access Denied" page to visitors from selected countries.
@@ -225,7 +218,7 @@ You need to protect your site while ensuring legitimate customers from around th
 
 **For Any Site Using a CDN or Reverse Proxy (like Cloudflare):**
 Your top priority is ensuring the plugin detects the correct visitor IP address.
-*   **Configure Trusted Proxies:** Go to `Security > Settings > IP Detection`. Add the IPs or, even better, the ASNs of your CDN/proxy service to this list. For Cloudflare, simply add `AS13335` on a new line. This is essential for the accuracy of all other security features.
+*   **Configure Trusted Proxies:** Go to `Security > Settings > IP Detection` and use the one-click **Quick Add** preset to insert official Cloudflare, Fastly, or QUIC.cloud CIDR ranges (or add your reverse proxy's IPs/CIDRs manually). This is essential for the accuracy of all other security features.
 
 = How can I protect a non-WordPress folder on my site? =
 
@@ -271,10 +264,19 @@ We improved our security compliance checks. The `advaipbl-loader.php` file is a 
 
 == Upgrade Notice ==
 
-= 8.13.28 =
-Implements graceful degradation for the File Integrity Monitor & Malware Scanner engine (`class-advaipbl-fim-engine.php`) so servers with strict antivirus quarantine keep running WAF, Rate Limiting, Geo-blocking, and all firewall modules uninterrupted.
+= 8.13.29 =
+Adds Critical Admin & Privilege Escalation Alerts (Email & Push), native Telegram Bot API webhook support, Advanced Rules Dry-Run ("Log Only") simulation mode, Firewall & Proxy Diagnostics with 1-click Anonymized Support Report, legacy MySQL 5.5 compatibility, and optimized WP-Cron sync frequencies.
 
 == Changelog ==
+
+= 8.13.29 =
+* **NEW FEATURE (Critical Admin & Privilege Escalation Alerts):** Added immediate security notifications (Email, Push Webhooks, or Both, with an optional dedicated agency security email) under **Settings -> Internal Security & Forensics**. Triggers instantly when a new Administrator is created, a user is promoted to Administrator, public registration (`users_can_register`) is enabled, `default_role` is set to Administrator, or an Administrator logs in from a new country.
+* **NEW FEATURE & SECURITY (Native Telegram Bot API & Webhook Hardening):** Added built-in support for official Telegram Bot API URLs (`api.telegram.org/bot.../sendMessage?chat_id=...`, including optional `message_thread_id` for forum topics) in Push Notifications with native HTML formatting (`parse_mode: HTML`) alongside Slack, Discord, and Microsoft Teams. Hardened outbound webhook delivery against SSRF by enforcing strict `https://` URLs, switching to `wp_safe_remote_post()` with `redirection => 0`, `sslverify => true`, and `timeout => 5`, and masking secret webhook tokens before logging errors.
+* **NEW FEATURE (Advanced Rules Dry-Run / Simulation Mode):** Added a `Log Only (Simulate / Dry-Run)` action to the Advanced Rules Engine so administrators can test complex rules in production—recording matches in Security Logs and rule hit counters—without blocking or challenging legitimate traffic.
+* **NEW FEATURE (Firewall & Proxy Diagnostics + Support Report):** Expanded Local Site Scan with three instant diagnostic checks (Proxy & Whitelist health, active security/WAF plugin conflict detection, and internal DB/FIM/OPcache verification) plus a one-click **Copy Anonymized Support Report** button that excludes domains, IPs, emails, and tokens.
+* **PERFORMANCE & API OPTIMIZATION (WP-Cron Frequencies):** Rescheduled queued Community Threat Reports (`advaipbl_community_report_event_v2`) from 6 hours to **hourly** (with randomized jitter) for faster global threat intelligence updates, while reducing passive version-check polling for Zero-Day WAF rules to **every 2 hours** (`advaipbl_2_hours`) and FIM signatures to **every 6 hours** (`advaipbl_6_hours`).
+* **COMPATIBILITY & RESILIENCE (Legacy Database & Cooldown):** Changed `advaipbl_activity_log.timestamp` to `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` for full compatibility with older MySQL 5.5 / MariaDB servers, and added a 15-minute transient cooldown (`advaipbl_db_check_cooldown`) to `check_database_update()` to prevent repeated `dbDelta()` retries on every admin request.
+* **ENHANCEMENT (Documentation & Cleanup):** Added direct contextual help links to the new Push Notifications and FIM documentation guides on `advaipbl.com`, and extended `uninstall.php` to clean up all `advaipbl_%` user meta keys on plugin removal.
 
 = 8.13.28 =
 * **RESILIENCE & COMPATIBILITY (FIM Graceful Degradation):** Moved `includes/class-advaipbl-fim-engine.php` from mandatory core initialization to conditional loading. If a server-side antivirus or malware scanner (such as Imunify360, cPGuard, BitNinja, or ClamAV) quarantines that file as a false positive, Advanced IP Blocker now continues operating normally (WAF, Rate Limiting, Geo-blocking, Login Protection, 2FA, and basic file checksum verification remain active) instead of halting with a initialization failure.

@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Advanced IP Blocker 8.13.28\n"
+"Project-Id-Version: Advanced IP Blocker 8.13.29\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-blocker\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9441,4 +9441,140 @@ msgstr ""
 
 #: includes/class-advaipbl-main.php:6699
 msgid "Dismiss permanently"
+msgstr ""
+
+#. translators: %s is a placeholder
+#: includes/class-advaipbl-main.php:4879
+#, php-format
+msgid "Simulated match (Log Only) by Advanced Rule: %s"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:4060
+msgid "Log Only (Simulate / Dry-Run)"
+msgstr ""
+
+#: includes/class-advaipbl-site-scanner.php:734
+msgid "Cloudflare header (CF-Connecting-IP) detected, but Trusted Proxies is empty. Use Quick Add -> Cloudflare so visitor IPs are resolved accurately."
+msgstr ""
+
+#: includes/class-advaipbl-site-scanner.php:752
+msgid "Your reverse proxy / CDN IP is listed in the general IP Whitelist. This can cause the firewall to bypass automatic blocking."
+msgstr ""
+
+#: includes/class-advaipbl-site-scanner.php:760
+msgid "Visitor IP detection and Trusted Proxies configuration look healthy."
+msgstr ""
+
+#. translators: %s: comma-separated list of security plugin names
+#: includes/class-advaipbl-site-scanner.php:797
+#, php-format
+msgid "Other firewall/security plugins active: %s. Running multiple WAFs simultaneously can cause 403 conflicts or unexpected bypasses."
+msgstr ""
+
+#: includes/class-advaipbl-site-scanner.php:806
+msgid "No conflicting WordPress firewall plugins detected."
+msgstr ""
+
+#: includes/class-advaipbl-site-scanner.php:825
+msgid "One or more core database tables are missing."
+msgstr ""
+
+#: includes/class-advaipbl-site-scanner.php:829
+msgid "FIM Malware Scanner engine (class-advaipbl-fim-engine.php) is unavailable (likely quarantined by server AV)."
+msgstr ""
+
+#: includes/class-advaipbl-site-scanner.php:834
+msgid "PHP OPcache is not enabled (recommended for optimal WAF speed)."
+msgstr ""
+
+#: includes/class-advaipbl-site-scanner.php:846
+msgid "Core tables, FIM module, and PHP OPcache are active and healthy."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:4423
+msgid "Firewall & Proxy Diagnostics"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:4424
+msgid "Copied to clipboard!"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:4425
+msgid "Copy Anonymized Support Report"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:4431
+msgid "Proxy & Whitelist Health"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:4441
+msgid "Security Plugin Conflicts"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:4451
+msgid "Internal Modules & Performance"
+msgstr ""
+
+#: includes/class-advaipbl-audit-logger.php:103
+msgid "Administrator Login from New Country"
+msgstr ""
+
+#: includes/class-advaipbl-audit-logger.php:161
+msgid "New Administrator Account Created"
+msgstr ""
+
+#: includes/class-advaipbl-audit-logger.php:225
+msgid "User Promoted to Administrator"
+msgstr ""
+
+#: includes/class-advaipbl-audit-logger.php:260
+msgid "Critical WordPress Security Setting Modified"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:118
+msgid "One URL per line. Supports Slack, Discord, Microsoft Teams, and Telegram Bot API (e.g. https://api.telegram.org/botTOKEN/sendMessage?chat_id=CHAT_ID)."
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:122
+msgid "Critical Admin & Privilege Escalation Alerts"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:122
+msgid "Send immediate Email/Webhook alerts when a new Administrator is created, a user is promoted to Administrator, public registration/default role is escalated, or an Admin logs in from a new country."
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:1333
+msgid "Send immediate alerts when a new Administrator is created, a user is promoted to Administrator, public registration/default role is escalated, or an Admin logs in from a new country."
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:1339
+msgid "Critical Alerts Delivery Channel"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:1347
+msgid "Critical Alerts Email"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:1353
+msgid "Optional. Dedicated email for critical security alerts (e.g., agency security inbox). Leave empty to use Notification Email or WordPress admin email."
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:3144
+msgid "Email & Webhook (Both)"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:3145
+msgid "Webhook Only (Slack / Discord / Telegram)"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:3146
+msgid "Email Only"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:3148
+msgid "Choose where critical security alerts should be delivered. Webhooks require Push Notifications to be enabled with at least one webhook URL."
+msgstr ""
+
+#: includes/class-advaipbl-cron-manager.php:48
+msgid "Every 2 Hours (AIB)"
 msgstr ""
