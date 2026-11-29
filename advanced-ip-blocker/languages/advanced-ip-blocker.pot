@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Advanced IP Blocker 8.13.29\n"
+"Project-Id-Version: Advanced IP Blocker 8.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-blocker\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9577,4 +9577,71 @@ msgstr ""
 
 #: includes/class-advaipbl-cron-manager.php:48
 msgid "Every 2 Hours (AIB)"
+msgstr ""
+
+#: includes/class-advaipbl-ajax-handler.php:554
+#, php-format
+msgid "API Key is valid and active! (Plan: %s)"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2425
+msgid "Successfully connected to AIB Cloud Portal!"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2431
+msgid "AIB Cloud Portal connection failed:"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2436
+msgid "Connect a free AIB Cloud Portal account (1-click) or generate a legacy key below to access Global Threats, Zero-Day WAF, and Deep Scanning."
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2438
+msgid "Connect Free AIB Cloud Account"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2451
+msgid "AIB Cloud Portal: "
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2457
+#, php-format
+msgid "Zero-Day WAF: %1$s | Daily Scanner Quotas: %2$d CVE / %3$d IP"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2466
+msgid "Manage in AIB Cloud Portal"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2470
+msgid "Legacy V3 Key"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2471
+msgid "Your site is using a legacy anonymous V3 key. Link a free AIB Cloud Portal account to manage your sites, rotate keys, and unlock higher quotas."
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2474
+msgid "Link Free AIB Cloud Account"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2439
+msgid "Learn More & Quotas"
+msgstr ""
+
+#: includes/class-advaipbl-settings-manager.php:2469
+msgid "Quotas & Guide"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3853
+msgid "AIB Cloud Portal (Free Account — Optional)"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3854
+msgid "Connect up to 5 WordPress sites for free in 1 click to unlock 5x higher Deep CVE Scanner & IP Reputation quotas, faster Community Blocklist syncs, and centralized API key rotation."
+msgstr ""
+
+#: includes/class-advaipbl-main.php:6744
+#, php-format
+msgid "<strong>Advanced IP Blocker:</strong> You are receiving a limited community threat feed (10,000 IPs). To increase your protection level to 210,000+ IPs for free, please go to the plugin settings and <a href=\"%s\">Connect your Free AIB Cloud Account</a>."
 msgstr ""

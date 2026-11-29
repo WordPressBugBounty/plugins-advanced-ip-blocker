@@ -1655,13 +1655,12 @@ class ADVAIPBL_Settings_Manager
         }
 
         if (isset($new_input['api_token_v3']) && $new_input['api_token_v3'] !== ($this->plugin->options['api_token_v3'] ?? '')) {
+            if (isset($this->plugin->cloud_client)) {
+                $this->plugin->cloud_client->clear_entitlements_cache();
+            }
             if (!empty($new_input['api_token_v3'])) {
                 $response = wp_remote_get('https://advaipbl.com/wp-json/aib-api/v3/verify-token?v=' . ADVAIPBL_VERSION, [
-                    'headers' => [
-                        'Authorization' => 'Bearer ' . $new_input['api_token_v3'],
-                        'X-AIB-Auth'    => 'Bearer ' . $new_input['api_token_v3'],
-                        'Accept'        => 'application/json'
-                    ],
+                    'headers' => $this->plugin->get_api_auth_headers($new_input['api_token_v3']),
                     'timeout' => 15
                 ]);
 
@@ -2418,22 +2417,70 @@ class ADVAIPBL_Settings_Manager
     public function api_connection_status_callback()
     {
         $token = $this->plugin->options['api_token_v3'] ?? '';
+        $cloud_client = $this->plugin->cloud_client ?? null;
+        $connect_url = $cloud_client ? $cloud_client->get_connect_url() : ADVAIPBL_Cloud_Client::PORTAL_BASE_URL;
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if (!empty($_GET['aib-cloud-connected'])) {
+            echo '<div class="notice notice-success inline" style="margin: 0 0 10px 0; padding: 6px 12px;"><p>' . esc_html__('Successfully connected to AIB Cloud Portal!', 'advanced-ip-blocker') . '</p></div>';
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if (!empty($_GET['aib-cloud-error'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $err_code = sanitize_key(wp_unslash($_GET['aib-cloud-error']));
+            echo '<div class="notice notice-error inline" style="margin: 0 0 10px 0; padding: 6px 12px;"><p>' . esc_html__('AIB Cloud Portal connection failed:', 'advanced-ip-blocker') . ' <code>' . esc_html($err_code) . '</code></p></div>';
+        }
 
         if (empty($token)) {
             echo '<span class="dashicons dashicons-dismiss" style="color: #d63638;"></span> <strong style="color: #d63638;">' . esc_html__('Not Connected', 'advanced-ip-blocker') . '</strong>';
-            echo '<p class="description">' . esc_html__('Get a Free API Key below to connect your site to the AIB Cloud Network.', 'advanced-ip-blocker') . '</p>';
-        } else {
-            echo '<div id="advaipbl-api-status-container">';
-            echo '<span class="dashicons dashicons-yes-alt" style="color: #00a32a;"></span> <strong style="color: #00a32a;">' . esc_html__('Connected', 'advanced-ip-blocker') . '</strong>';
+            echo '<p class="description" style="margin-top:6px;">' . esc_html__('Connect a free AIB Cloud Portal account (1-click) or generate a legacy key below to access Global Threats, Zero-Day WAF, and Deep Scanning.', 'advanced-ip-blocker') . '</p>';
+            echo '<p style="margin-top:8px;">';
+            echo '<a href="' . esc_url($connect_url) . '" class="button button-primary">' . esc_html__('Connect Free AIB Cloud Account', 'advanced-ip-blocker') . '</a> ';
+            echo '<a href="' . esc_url('https://advaipbl.com/aib-cloud-portal-api-keys-quotas/') . '" target="_blank" rel="noopener noreferrer" class="button button-secondary">' . esc_html__('Learn More & Quotas', 'advanced-ip-blocker') . '</a>';
+            echo '</p>';
+            return;
+        }
 
-            echo ' <span class="advaipbl-badge advaipbl-badge-free" style="margin-left:5px;">' . esc_html__('AIB Cloud Network', 'advanced-ip-blocker') . '</span>';
+        $is_portal = $cloud_client && $cloud_client->is_portal_token($token);
+        $entitlements = $cloud_client ? $cloud_client->get_entitlements(false) : [];
 
-            echo '<p class="description" style="margin-top:5px;">';
-            echo '<button type="button" class="button button-secondary button-small" id="advaipbl-verify-api-token">' . esc_html__('Verify Connection', 'advanced-ip-blocker') . '</button>';
+        echo '<div id="advaipbl-api-status-container">';
+        echo '<span class="dashicons dashicons-yes-alt" style="color: #00a32a;"></span> <strong style="color: #00a32a;">' . esc_html__('Connected', 'advanced-ip-blocker') . '</strong>';
+
+        if ($is_portal) {
+            $tier = strtoupper(str_replace('_', ' ', (string) ($entitlements['tier'] ?? 'cloud_free')));
+            echo ' <span class="advaipbl-badge advaipbl-badge-free" style="margin-left:5px; background:#0284c7; color:#fff;">' . esc_html__('AIB Cloud Portal: ', 'advanced-ip-blocker') . esc_html($tier) . '</span>';
+
+            if (!empty($entitlements['features']['scanner_cve_daily_limit'])) {
+                echo '<p class="description" style="margin-top:6px;">';
+                echo sprintf(
+                    /* translators: 1: WAF mode, 2: CVE daily limit, 3: IP daily limit */
+                    esc_html__('Zero-Day WAF: %1$s | Daily Scanner Quotas: %2$d CVE / %3$d IP', 'advanced-ip-blocker'),
+                    '<strong>' . esc_html(ucfirst((string) ($entitlements['features']['waf_zeroday'] ?? 'standard'))) . '</strong>',
+                    (int) $entitlements['features']['scanner_cve_daily_limit'],
+                    (int) ($entitlements['features']['scanner_ip_daily_limit'] ?? 30)
+                );
+                echo '</p>';
+            }
+
+            echo '<p class="description" style="margin-top:8px;">';
+            echo '<button type="button" class="button button-secondary button-small" id="advaipbl-verify-api-token">' . esc_html__('Verify Connection', 'advanced-ip-blocker') . '</button> ';
+            echo '<a href="' . esc_url(ADVAIPBL_Cloud_Client::PORTAL_BASE_URL . '/dashboard') . '" target="_blank" rel="noopener noreferrer" class="button button-small">' . esc_html__('Manage in AIB Cloud Portal', 'advanced-ip-blocker') . '</a> ';
+            echo '<a href="' . esc_url('https://advaipbl.com/aib-cloud-portal-api-keys-quotas/') . '" target="_blank" rel="noopener noreferrer" class="button button-small">' . esc_html__('Quotas & Guide', 'advanced-ip-blocker') . '</a>';
             echo '<span id="advaipbl-api-verification-result" style="margin-left: 8px;"></span>';
             echo '</p>';
-            echo '</div>';
+        } else {
+            echo ' <span class="advaipbl-badge advaipbl-badge-free" style="margin-left:5px;">' . esc_html__('Legacy V3 Key', 'advanced-ip-blocker') . '</span>';
+            echo '<p class="description" style="margin-top:6px;">' . esc_html__('Your site is using a legacy anonymous V3 key. Link a free AIB Cloud Portal account to manage your sites, rotate keys, and unlock higher quotas.', 'advanced-ip-blocker') . '</p>';
+            echo '<p class="description" style="margin-top:8px;">';
+            echo '<button type="button" class="button button-secondary button-small" id="advaipbl-verify-api-token">' . esc_html__('Verify Connection', 'advanced-ip-blocker') . '</button> ';
+            echo '<a href="' . esc_url($connect_url) . '" class="button button-primary button-small">' . esc_html__('Link Free AIB Cloud Account', 'advanced-ip-blocker') . '</a> ';
+            echo '<a href="' . esc_url('https://advaipbl.com/aib-cloud-portal-api-keys-quotas/') . '" target="_blank" rel="noopener noreferrer" class="button button-small">' . esc_html__('Quotas & Guide', 'advanced-ip-blocker') . '</a>';
+            echo '<span id="advaipbl-api-verification-result" style="margin-left: 8px;"></span>';
+            echo '</p>';
         }
+
+        echo '</div>';
     }
 
     /**
@@ -2445,8 +2492,9 @@ class ADVAIPBL_Settings_Manager
         $value = isset($this->plugin->options[$name]) ? $this->plugin->options[$name] : '';
 
         $display_val = $value;
-        if (!empty($value) && strlen($value) > 8) {
-            $display_val = substr($value, 0, 4) . str_repeat('&bull;', 24) . substr($value, -4);
+        if (!empty($value) && strlen($value) > 12) {
+            $prefix_len = strpos($value, 'aib_live_') === 0 ? 9 : 4;
+            $display_val = substr($value, 0, $prefix_len) . str_repeat('&bull;', 24) . substr($value, -4);
         }
 
         echo '<div style="display: flex; gap: 10px; position: relative; align-items: center;">';
@@ -2462,7 +2510,7 @@ class ADVAIPBL_Settings_Manager
 
             echo '<button type="button" class="button" id="advaipbl-edit-api-token" title="' . esc_attr__('Edit API Key', 'advanced-ip-blocker') . '"><span class="dashicons dashicons-edit" style="margin-top: 2px;"></span></button>';
         } else {
-            echo 'name="' . esc_attr(ADVAIPBL_Main::OPTION_SETTINGS) . '[' . esc_attr($name) . ']" id="advaipbl_' . esc_attr($name) . '" value="" placeholder="AIB_xxxxxxxxxxxxxxxxxxxxxxxxxx">';
+            echo 'name="' . esc_attr(ADVAIPBL_Main::OPTION_SETTINGS) . '[' . esc_attr($name) . ']" id="advaipbl_' . esc_attr($name) . '" value="" placeholder="aib_live_... or AIB_...">';
 
             echo '<button type="button" class="button button-primary" id="advaipbl-get-api-token" title="' . esc_attr__('Get a Free VIP Key instantly', 'advanced-ip-blocker') . '">' . esc_html__('Get Free Key', 'advanced-ip-blocker') . '</button>';
             echo '<span class="spinner" id="advaipbl-api-token-spinner" style="float:none; margin:0;"></span>';

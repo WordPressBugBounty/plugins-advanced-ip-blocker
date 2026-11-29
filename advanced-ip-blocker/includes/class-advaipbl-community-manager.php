@@ -46,10 +46,7 @@ class ADVAIPBL_Community_Manager
         $api_token_v3 = $this->plugin->options['api_token_v3'] ?? '';
 
         if (!empty($api_token_v3)) {
-            $headers = [
-                'Authorization' => 'Bearer ' . $api_token_v3,
-                'X-AIB-Auth'    => 'Bearer ' . $api_token_v3,
-            ];
+            $headers = $this->plugin->get_api_auth_headers($api_token_v3);
             $saved_etag = get_option('advaipbl_community_etag', '');
             if (!empty($saved_etag)) {
                 $headers['If-None-Match'] = $saved_etag;

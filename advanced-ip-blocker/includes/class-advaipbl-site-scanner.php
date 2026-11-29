@@ -274,8 +274,9 @@ class ADVAIPBL_Site_Scanner
 
         if (!empty($this->plugin->options['api_token_v3'])) {
             $api_url = 'https://advaipbl.com/wp-json/aib-api/v3/scanner/check?v=' . ADVAIPBL_VERSION;
-            $headers['Authorization'] = 'Bearer ' . $this->plugin->options['api_token_v3'];
-            $headers['X-AIB-Auth'] = 'Bearer ' . $this->plugin->options['api_token_v3'];
+            $headers = $this->plugin->get_api_auth_headers($this->plugin->options['api_token_v3'], [
+                'Content-Type' => 'application/json',
+            ]);
         }
 
         $response = wp_remote_post($api_url, [
@@ -378,8 +379,7 @@ class ADVAIPBL_Site_Scanner
 
         if (!empty($this->plugin->options['api_token_v3'])) {
             $api_check_url = 'https://advaipbl.com/wp-json/aib-api/v3/scanner/check-ip?ip=' . $server_ip . '&v=' . ADVAIPBL_VERSION;
-            $headers['Authorization'] = 'Bearer ' . $this->plugin->options['api_token_v3'];
-            $headers['X-AIB-Auth'] = 'Bearer ' . $this->plugin->options['api_token_v3'];
+            $headers = $this->plugin->get_api_auth_headers($this->plugin->options['api_token_v3']);
         }
 
         $response = wp_remote_get($api_check_url, [

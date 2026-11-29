@@ -65,6 +65,8 @@ class ADVAIPBL_Main
 
     public $file_verifier;
 
+    public $cloud_client;
+
     private $client_ip = null;
 
     private $error_handled_this_request = false;
@@ -187,7 +189,8 @@ class ADVAIPBL_Main
             'class-advaipbl-cron-manager.php',
             'class-advaipbl-notification-manager.php',
             'class-advaipbl-remote-notices.php',
-            'class-advaipbl-challenge-metrics.php'
+            'class-advaipbl-challenge-metrics.php',
+            'class-advaipbl-cloud-client.php'
         ];
 
         $missing_files = [];
@@ -215,6 +218,7 @@ class ADVAIPBL_Main
             require_once $fim_engine_path;
         }
 
+        $this->cloud_client = new ADVAIPBL_Cloud_Client($this);
         $this->site_scanner = new ADVAIPBL_Site_Scanner($this);
         $this->fim_engine = class_exists('ADVAIPBL_FIM_Engine') ? new ADVAIPBL_FIM_Engine($this) : null;
         $this->community_manager = new ADVAIPBL_Community_Manager($this);
@@ -1476,6 +1480,24 @@ class ADVAIPBL_Main
     /**
      * Downloads and applies zero-day WAF rules from the Central Server.
      */
+    /**
+     * Returns unified authentication headers for AIB Central API and Cloud Portal requests.
+     */
+    public function get_api_auth_headers($token = null, array $extra_headers = []): array
+    {
+        if (isset($this->cloud_client) && is_object($this->cloud_client)) {
+            return $this->cloud_client->get_auth_headers($token, $extra_headers);
+        }
+
+        $tok = $token !== null ? trim((string) $token) : trim((string) ($this->options['api_token_v3'] ?? ''));
+        $headers = ['Accept' => 'application/json'];
+        if ($tok !== '') {
+            $headers['Authorization'] = 'Bearer ' . $tok;
+            $headers['X-AIB-Auth'] = 'Bearer ' . $tok;
+        }
+        return array_merge($headers, $extra_headers);
+    }
+
     public function sync_zeroday_waf_rules()
     {
         if (empty($this->options['enable_intelligent_waf']) || '1' !== $this->options['enable_intelligent_waf']) {
@@ -6719,7 +6741,7 @@ class ADVAIPBL_Main
             printf(
                 wp_kses(
                     /* translators: %s is a placeholder */
-                    __('<strong>Advanced IP Blocker:</strong> You are receiving a limited community threat feed (50,000 IPs). To increase your protection level to 100,000+ IPs, please go to the plugin settings and <a href="%s">Register the AIB Network Integration</a>.', 'advanced-ip-blocker'),
+                    __('<strong>Advanced IP Blocker:</strong> You are receiving a limited community threat feed (10,000 IPs). To increase your protection level to 210,000+ IPs for free, please go to the plugin settings and <a href="%s">Connect your Free AIB Cloud Account</a>.', 'advanced-ip-blocker'),
                     array('strong' => array(), 'a' => array('href' => array()))
                 ),
                 esc_url(admin_url('admin.php?page=advaipbl_settings_page-settings&sub-tab=threat_intelligence#advaipbl-community-network-card'))
@@ -9815,11 +9837,9 @@ class ADVAIPBL_Main
 
         if ($has_v3_token) {
             $api_url = 'https://advaipbl.com/wp-json/aib-api/v3/report?v=' . ADVAIPBL_VERSION;
-            $headers = [
-                'Content-Type'  => 'application/json',
-                'Authorization' => 'Bearer ' . $this->options['api_token_v3'],
-                'X-AIB-Auth'    => 'Bearer ' . $this->options['api_token_v3']
-            ];
+            $headers = $this->get_api_auth_headers($this->options['api_token_v3'], [
+                'Content-Type' => 'application/json',
+            ]);
 
             if (!empty($this->options['allow_telemetry']) && '1' === $this->options['allow_telemetry']) {
                 $payload_data['telemetry'] = $this->get_telemetry_payload();

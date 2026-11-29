@@ -51,18 +51,35 @@ function advaipbl_process_site_uninstallation() {
     if ( $should_delete ) {
 
         
-        $advaipbl_api_token = $settings_option['api_token_v3'] ?? '';
+        $advaipbl_api_token = trim((string) ($settings_option['api_token_v3'] ?? ''));
         if (!empty($advaipbl_api_token)) {
-            wp_remote_post('https://advaipbl.com/wp-json/aib-api/v3/unregister?v=' . get_option('advaipbl_version_installed', 'unknown'), [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $advaipbl_api_token,
-                    'X-AIB-Auth' => 'Bearer ' . $advaipbl_api_token,
-                    'Content-Type'  => 'application/json',
-                    'Accept'        => 'application/json'
-                ],
-                'timeout' => 10,
-                'blocking' => false 
-            ]);
+            if (strpos($advaipbl_api_token, 'aib_live_') === 0) {
+                $advaipbl_host = strtolower(trim((string) wp_parse_url(home_url(), PHP_URL_HOST)));
+                $advaipbl_host = rtrim((string) preg_replace('/^www\./', '', $advaipbl_host), '.');
+                $advaipbl_site_hash = $advaipbl_host !== '' ? hash('sha256', $advaipbl_host) : '';
+
+                wp_safe_remote_post('https://app.advaipbl.com/api/v4/sites/disconnect', [
+                    'headers' => [
+                        'Authorization'   => 'Bearer ' . $advaipbl_api_token,
+                        'X-AIB-Site-Hash' => $advaipbl_site_hash,
+                        'Accept'          => 'application/json',
+                    ],
+                    'timeout'     => 5,
+                    'redirection' => 0,
+                    'blocking'    => false,
+                ]);
+            } else {
+                wp_remote_post('https://advaipbl.com/wp-json/aib-api/v3/unregister?v=' . get_option('advaipbl_version_installed', 'unknown'), [
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $advaipbl_api_token,
+                        'X-AIB-Auth'    => 'Bearer ' . $advaipbl_api_token,
+                        'Content-Type'  => 'application/json',
+                        'Accept'        => 'application/json',
+                    ],
+                    'timeout'  => 10,
+                    'blocking' => false,
+                ]);
+            }
         }
 
         

@@ -3840,6 +3840,30 @@ wp advaipbl cloudflare &lt;sync|clear&gt;
                 <span class="dashicons dashicons-shield-alt" style="font-size: 60px; width: 60px; height: 60px; color: #2271b1; margin-bottom: 20px;"></span>
                 <h2><?php esc_html_e('Setup Complete! Your Site is Secure.', 'advanced-ip-blocker'); ?></h2>
                 <p><?php esc_html_e('The core defenses are now active. However, for maximum security, we recommend configuring these advanced integrations:', 'advanced-ip-blocker'); ?></p>
+
+                <?php
+                $is_portal_connected = isset($this->plugin->cloud_client) && $this->plugin->cloud_client->is_portal_token();
+                if (!$is_portal_connected && isset($this->plugin->cloud_client)) :
+                    $wizard_connect_url = $this->plugin->cloud_client->get_connect_url();
+                    ?>
+                <div style="text-align: left; max-width: 500px; margin: 20px auto; background: #f0f9ff; padding: 18px 20px; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 4px;">
+                    <div style="display: flex; align-items: start; gap: 10px;">
+                        <span class="dashicons dashicons-admin-network" style="color: #0284c7; margin-top: 2px;"></span>
+                        <div>
+                            <strong style="color: #0c4a6e;"><?php esc_html_e('AIB Cloud Portal (Free Account — Optional)', 'advanced-ip-blocker'); ?></strong><br>
+                            <small style="color: #075985; display: block; margin-top: 4px;"><?php esc_html_e('Connect up to 5 WordPress sites for free in 1 click to unlock 5x higher Deep CVE Scanner & IP Reputation quotas, faster Community Blocklist syncs, and centralized API key rotation.', 'advanced-ip-blocker'); ?></small>
+                            <p style="margin: 12px 0 0 0;">
+                                <a href="<?php echo esc_url($wizard_connect_url); ?>" class="button button-primary">
+                                    <?php esc_html_e('Connect Free AIB Cloud Account', 'advanced-ip-blocker'); ?>
+                                </a>
+                                <a href="<?php echo esc_url('https://advaipbl.com/aib-cloud-portal-api-keys-quotas/'); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary" style="margin-left: 6px;">
+                                    <?php esc_html_e('Quotas & Guide', 'advanced-ip-blocker'); ?>
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
                 
                 <div class="advaipbl-wizard-next-actions" style="text-align: left; max-width: 500px; margin: 30px auto; background: #fff; padding: 20px; border: 1px solid #ccd0d4; border-radius: 4px;">
                     <ul style="list-style: none; margin: 0; padding: 0;">

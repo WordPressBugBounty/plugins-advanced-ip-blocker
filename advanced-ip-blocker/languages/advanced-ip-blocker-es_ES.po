@@ -4,7 +4,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-"
 "blocker\n"
 "POT-Creation-Date: 2026-11-14T08:49:03+01:00\n"
-"PO-Revision-Date: 2026-11-24 12:14+0100\n"
+"PO-Revision-Date: 2026-11-28 10:23+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: es\n"
@@ -11416,6 +11416,100 @@ msgstr ""
 #: includes/class-advaipbl-cron-manager.php:48
 msgid "Every 2 Hours (AIB)"
 msgstr "Cada 2 horas (AIB)"
+
+#: includes/class-advaipbl-ajax-handler.php:554
+#, php-format
+msgid "API Key is valid and active! (Plan: %s)"
+msgstr "¡La clave de API es válida y está activa! (Plan: %s)"
+
+#: includes/class-advaipbl-settings-manager.php:2425
+msgid "Successfully connected to AIB Cloud Portal!"
+msgstr "¡Conexión establecida correctamente con AIB Cloud Portal!"
+
+#: includes/class-advaipbl-settings-manager.php:2431
+msgid "AIB Cloud Portal connection failed:"
+msgstr "La conexión al portal en la nube de AIB ha fallado:"
+
+#: includes/class-advaipbl-settings-manager.php:2436
+msgid ""
+"Connect a free AIB Cloud Portal account (1-click) or generate a legacy key "
+"below to access Global Threats, Zero-Day WAF, and Deep Scanning."
+msgstr ""
+"Conecta una cuenta gratuita de AIB Cloud Portal (con un solo clic) o genera "
+"una clave heredada (legacy key) a continuación para acceder a Global "
+"Threats, Zero-Day WAF y Deep Scanning."
+
+#: includes/class-advaipbl-settings-manager.php:2438
+msgid "Connect Free AIB Cloud Account"
+msgstr "Conectar una cuenta gratuita en la nube de AIB"
+
+#: includes/class-advaipbl-settings-manager.php:2451
+msgid "AIB Cloud Portal: "
+msgstr "Portal en la nube de AIB: "
+
+#: includes/class-advaipbl-settings-manager.php:2457
+#, php-format
+msgid "Zero-Day WAF: %1$s | Daily Scanner Quotas: %2$d CVE / %3$d IP"
+msgstr "WAF de día cero: %1$s | Cuotas diarias de escaneo: %2$d CVE / %3$d IP"
+
+#: includes/class-advaipbl-settings-manager.php:2466
+msgid "Manage in AIB Cloud Portal"
+msgstr "Gestionar en AIB Cloud Portal"
+
+#: includes/class-advaipbl-settings-manager.php:2470
+msgid "Legacy V3 Key"
+msgstr "Legacy V3 Key"
+
+#: includes/class-advaipbl-settings-manager.php:2471
+msgid ""
+"Your site is using a legacy anonymous V3 key. Link a free AIB Cloud Portal "
+"account to manage your sites, rotate keys, and unlock higher quotas."
+msgstr ""
+"Tu sitio utiliza una clave anónima V3 de tipo heredado. Vincula una cuenta "
+"gratuita de AIB Cloud Portal para gestionar tus sitios, rotar las claves y "
+"desbloquear cuotas más elevadas."
+
+#: includes/class-advaipbl-settings-manager.php:2474
+msgid "Link Free AIB Cloud Account"
+msgstr "Vincular una cuenta gratuita en la nube de AIB"
+
+#: includes/class-advaipbl-settings-manager.php:2439
+msgid "Learn More & Quotas"
+msgstr "Más información y cuotas"
+
+#: includes/class-advaipbl-settings-manager.php:2469
+msgid "Quotas & Guide"
+msgstr "Cuotas y guía"
+
+#: includes/class-advaipbl-admin-pages.php:3853
+msgid "AIB Cloud Portal (Free Account — Optional)"
+msgstr "Portal en la nube de AIB (Cuenta gratuita — Opcional)"
+
+#: includes/class-advaipbl-admin-pages.php:3854
+msgid ""
+"Connect up to 5 WordPress sites for free in 1 click to unlock 5x higher Deep "
+"CVE Scanner & IP Reputation quotas, faster Community Blocklist syncs, and "
+"centralized API key rotation."
+msgstr ""
+"Conecta hasta 5 sitios de WordPress de forma gratuita y con un solo clic "
+"para obtener cuotas 5 veces mayores en el escáner profundo de "
+"vulnerabilidades (Deep CVE Scanner) y en la verificación de reputación de "
+"IP, una sincronización más rápida de la lista de bloqueo comunitaria "
+"(Community Blocklist) y la rotación centralizada de claves API."
+
+#: includes/class-advaipbl-main.php:6744
+#, php-format
+msgid ""
+"<strong>Advanced IP Blocker:</strong> You are receiving a limited community "
+"threat feed (10,000 IPs). To increase your protection level to 210,000+ IPs "
+"for free, please go to the plugin settings and <a href=\"%s\">Connect your "
+"Free AIB Cloud Account</a>."
+msgstr ""
+"<strong>Advanced IP Blocker:</strong> Estás recibiendo un feed de amenazas "
+"comunitario limitado (10 000 direcciones IP). Para aumentar tu nivel de "
+"protección a más de 210 000 direcciones IP de forma gratuita, dirígete a la "
+"configuración del plugin y <a href=\"%s\">conecta tu cuenta gratuita de AIB "
+"Cloud</a>."
 
 #~ msgid "Your PHP version is obsolete and insecure. Update immediately."
 #~ msgstr ""

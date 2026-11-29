@@ -531,11 +531,7 @@ class ADVAIPBL_Ajax_Handler
             }
 
             $response = wp_remote_get('https://advaipbl.com/wp-json/aib-api/v3/verify-token?v=' . ADVAIPBL_VERSION, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $api_key,
-                    'X-AIB-Auth' => 'Bearer ' . $api_key,
-                    'Accept'        => 'application/json'
-                ],
+                'headers' => $this->plugin->get_api_auth_headers($api_key),
                 'timeout' => 10
             ]);
 
@@ -549,8 +545,14 @@ class ADVAIPBL_Ajax_Handler
             $data = json_decode($body, true);
 
             if ($status_code === 200 && isset($data['status']) && in_array($data['status'], ['active', 'connected'], true)) {
+                if (isset($this->plugin->cloud_client) && $this->plugin->cloud_client->is_portal_token($api_key)) {
+                    $this->plugin->cloud_client->get_entitlements(true);
+                }
+                $plan_label = !empty($data['plan_type']) ? strtoupper(str_replace('_', ' ', (string) $data['plan_type'])) : '';
                 $this->plugin->log_event('AIB Network connection verified successfully. API Key is active.', 'info');
-                wp_send_json_success(['message' => __('API Key is valid and active!', 'advanced-ip-blocker')]);
+                /* translators: %s: plan name */
+                $msg = $plan_label !== '' ? sprintf(__('API Key is valid and active! (Plan: %s)', 'advanced-ip-blocker'), $plan_label) : __('API Key is valid and active!', 'advanced-ip-blocker');
+                wp_send_json_success(['message' => $msg]);
             } else {
                 $error_msg = $data['message'] ?? __('Invalid or inactive API Key.', 'advanced-ip-blocker');
                 $this->plugin->log_event('AIB Network connection failed: ' . $error_msg, 'error');
