@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Advanced IP Blocker 8.14.0\n"
+"Project-Id-Version: Advanced IP Blocker 8.14.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-blocker\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9021,7 +9021,7 @@ msgid "Your API key is hidden for security."
 msgstr ""
 
 #: includes/class-advaipbl-settings-manager.php:2442
-msgid "Invalid API Key format. It should start with AIB_."
+msgid "Invalid API Key format. It should start with aib_live_ or AIB_."
 msgstr ""
 
 #: includes/class-advaipbl-settings-manager.php:2462

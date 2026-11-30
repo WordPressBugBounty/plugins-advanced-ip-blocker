@@ -6,7 +6,7 @@ Tags: security, firewall, waf, geoblocking, 2fa
 Requires at least: 5.9
 Tested up to: 7.2
 Tested up to ClassicPress: 2.x
-Stable tag: 8.14.0
+Stable tag: 8.14.1
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -268,10 +268,16 @@ We improved our security compliance checks. The `advaipbl-loader.php` file is a 
 
 == Upgrade Notice ==
 
+= 8.14.1 =
+Important bug fix: allows saving plugin settings without triggering a false "Invalid API Key format" alert on sites connected to AIB Cloud (aib_live_* tokens).
+
 = 8.14.0 =
 Introduces the optional free AIB Cloud Portal (app.advaipbl.com) with 1-Click Connect, per-site SHA-256 API keys, 5x-10x higher daily cloud quotas, full backwards compatibility with Legacy V3 keys, and verified WordPress 7.2 support.
 
 == Changelog ==
+
+= 8.14.1 =
+* **BUG FIX (Settings Save Validation for AIB Cloud Tokens):** Fixed a client-side JavaScript validation check in **Settings -> General Settings -> AIB Threat Network** that only accepted legacy `AIB_*` tokens and prevented saving plugin settings on sites connected to AIB Cloud (`aib_live_*` tokens). Both `aib_live_*` and legacy `AIB_*` formats are now accepted seamlessly.
 
 = 8.14.0 =
 * **NEW FEATURE (AIB Cloud Portal & 1-Click Connect):** Introduced `ADVAIPBL_Cloud_Client` (`includes/class-advaipbl-cloud-client.php`) supporting verified per-site SHA-256 API tokens (`aib_live_*`) managed through the official AIB Cloud Portal (`https://app.advaipbl.com`). Link up to 5 WordPress websites for free via a secure 1-Click HTTPS Connect flow (with per-user cryptographic state validation) or manual token entry, unlocking higher daily quotas for Deep CVE Scanning (10/day), Server IP Reputation (30/day), Community Blocklist syncs (10/hour), and Attack Reports (120/hour).

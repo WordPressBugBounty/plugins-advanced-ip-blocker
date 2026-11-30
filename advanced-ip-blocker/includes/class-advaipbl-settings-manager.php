@@ -2543,13 +2543,13 @@ class ADVAIPBL_Settings_Manager
                 $(this).remove();
             });
 
-            // Validación simple del lado del cliente antes de enviar
+            // Client-side format validation before submitting
             $('form').on('submit', function() {
                 var apiTokenInput = $('input[name="<?php echo esc_js(ADVAIPBL_Main::OPTION_SETTINGS); ?>[<?php echo esc_js($name); ?>]"]');
                 if (apiTokenInput.length && !apiTokenInput.prop('disabled')) {
                     var val = apiTokenInput.val().trim();
-                    if (val !== '' && !val.startsWith('AIB_')) {
-                        alert('<?php echo esc_js(__('Invalid API Key format. It should start with AIB_.', 'advanced-ip-blocker')); ?>');
+                    if (val !== '' && !val.startsWith('aib_live_') && !val.startsWith('AIB_')) {
+                        alert('<?php echo esc_js(__('Invalid API Key format. It should start with aib_live_ or AIB_.', 'advanced-ip-blocker')); ?>');
                         apiTokenInput.focus();
                         return false;
                     }
