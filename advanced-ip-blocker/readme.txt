@@ -6,7 +6,7 @@ Tags: security, firewall, waf, geoblocking, 2fa
 Requires at least: 5.9
 Tested up to: 7.2
 Tested up to ClassicPress: 2.x
-Stable tag: 8.14.1
+Stable tag: 8.14.2
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -268,6 +268,9 @@ We improved our security compliance checks. The `advaipbl-loader.php` file is a 
 
 == Upgrade Notice ==
 
+= 8.14.2 =
+Adds plan-aware adaptive Cloud Sync crons for AIB Cloud PRO/Agency tiers, cloud-tier targeted security advisories, and expanded Threat Intelligence credits & attributions.
+
 = 8.14.1 =
 Important bug fix: allows saving plugin settings without triggering a false "Invalid API Key format" alert on sites connected to AIB Cloud (aib_live_* tokens).
 
@@ -275,6 +278,11 @@ Important bug fix: allows saving plugin settings without triggering a false "Inv
 Introduces the optional free AIB Cloud Portal (app.advaipbl.com) with 1-Click Connect, per-site SHA-256 API keys, 5x-10x higher daily cloud quotas, full backwards compatibility with Legacy V3 keys, and verified WordPress 7.2 support.
 
 == Changelog ==
+
+= 8.14.2 =
+* **IMPROVEMENT (Plan-Aware Adaptive Cloud Sync Crons):** `ADVAIPBL_Cron_Manager` now reads cached AIB Cloud entitlements (zero blocking HTTP calls) to automatically accelerate Zero-Day WAF version checks (every 30 minutes), FIM signature checks (every 2 hours), and Community Threat Blocklist syncs (every 3 hours on PRO, every 2 hours on Agency) while preserving standard schedules for Cloud Free and Legacy V3 installations. Calling **Verify Connection** or completing **1-Click Connect** immediately reschedules crons when a site's tier changes.
+* **IMPROVEMENT (Cloud-Tier Targeted Security Advisories):** Added `target_cloud_tiers` filtering (`none`, `legacy_v3`, `cloud_free`, `pro`, `agency`) to `ADVAIPBL_Remote_Notices` so critical security advisories and upgrade notices are only shown to relevant installations.
+* **CREDITS & TRANSPARENCY:** Expanded **About -> Credits and Attributions** with a dedicated **AIB Global Threat Intelligence Sources** section crediting **NetAPI Compromised IPs (CC BY 4.0)**, Blocklist.de, CINS Army, Proofpoint Emerging Threats, IPSum, Tor Project, Myip.ms, and AMWScan. Updated `languages/advanced-ip-blocker.pot`.
 
 = 8.14.1 =
 * **BUG FIX (Settings Save Validation for AIB Cloud Tokens):** Fixed a client-side JavaScript validation check in **Settings -> General Settings -> AIB Threat Network** that only accepted legacy `AIB_*` tokens and prevented saving plugin settings on sites connected to AIB Cloud (`aib_live_*` tokens). Both `aib_live_*` and legacy `AIB_*` formats are now accepted seamlessly.

@@ -64,7 +64,7 @@ class ADVAIPBL_Remote_Notices {
             return;
         }
 
-        $current_version = defined('ADVAIPBL_VERSION') ? ADVAIPBL_VERSION : '8.14.1';
+        $current_version = defined('ADVAIPBL_VERSION') ? ADVAIPBL_VERSION : '8.14.2';
 
         foreach ($notices as $notice) {
             if (in_array($notice['id'], $dismissed)) {
@@ -243,7 +243,41 @@ class ADVAIPBL_Remote_Notices {
             }
         }
 
+        // 3. Cloud Tier check (e.g. ['none', 'legacy_v3', 'cloud_free', 'pro', 'agency'])
+        if (!empty($notice['target_cloud_tiers']) && is_array($notice['target_cloud_tiers'])) {
+            $allowed_tiers = array_map('sanitize_key', $notice['target_cloud_tiers']);
+            $current_tier = $this->get_current_cloud_tier();
+            if (!in_array($current_tier, $allowed_tiers, true)) {
+                return false;
+            }
+        }
+
         return true;
+    }
+
+    private function get_current_cloud_tier(): string {
+        $settings = get_option(ADVAIPBL_Main::OPTION_SETTINGS, []);
+        $token = is_array($settings) ? trim((string) ($settings['api_token_v3'] ?? '')) : '';
+
+        if ($token === '') {
+            return 'none';
+        }
+
+        if (strpos($token, 'aib_live_') !== 0) {
+            return 'legacy_v3';
+        }
+
+        if (class_exists('ADVAIPBL_Cloud_Client')) {
+            $cached = get_transient(ADVAIPBL_Cloud_Client::ENTITLEMENTS_TRANSIENT);
+            if (!is_array($cached)) {
+                $cached = get_transient(ADVAIPBL_Cloud_Client::ENTITLEMENTS_STALE_TRANSIENT);
+            }
+            if (is_array($cached) && !empty($cached['tier'])) {
+                return sanitize_key((string) $cached['tier']);
+            }
+        }
+
+        return 'cloud_free';
     }
 
     public function ajax_dismiss_notice() {

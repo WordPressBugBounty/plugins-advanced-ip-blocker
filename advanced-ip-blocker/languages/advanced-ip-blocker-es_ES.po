@@ -4,7 +4,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-"
 "blocker\n"
 "POT-Creation-Date: 2026-11-14T08:49:03+01:00\n"
-"PO-Revision-Date: 2026-11-28 10:23+0100\n"
+"PO-Revision-Date: 2026-12-15 12:58+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: es\n"
@@ -2713,7 +2713,52 @@ msgstr "Para verificación de reputación de IP mediante colaboración colectiva
 msgid "For vulnerability database (production)."
 msgstr "Para base de datos de vulnerabilidades (producción)."
 
-#: includes/class-advaipbl-admin-pages.php:3147
+#: includes/class-advaipbl-admin-pages.php:3146
+msgid ""
+"Base open-source malware signature contributions for File Integrity "
+"Monitoring."
+msgstr ""
+"Contribuciones de firmas de malware de código abierto para la supervisión de "
+"la integridad de archivos."
+
+#: includes/class-advaipbl-admin-pages.php:3148
+msgid "AIB Global Threat Intelligence Sources"
+msgstr "Fuentes de inteligencia sobre amenazas globales de AIB"
+
+#: includes/class-advaipbl-admin-pages.php:3150
+msgid "For 48-hour honeypot threat intelligence (CC BY 4.0)."
+msgstr ""
+"Para inteligencia sobre amenazas mediante «honeypots» con un horizonte de 48 "
+"horas (CC BY 4.0)."
+
+#: includes/class-advaipbl-admin-pages.php:3151
+msgid "For real-time Fail2Ban attack feeds."
+msgstr "Para flujos de ataques en tiempo real en Fail2Ban."
+
+#: includes/class-advaipbl-admin-pages.php:3152
+msgid "For active malicious IP threat intelligence."
+msgstr ""
+"Para la inteligencia sobre amenazas de direcciones IP maliciosas activas."
+
+#: includes/class-advaipbl-admin-pages.php:3153
+msgid "For compromised IP ruleset intelligence."
+msgstr "Para la inteligencia sobre conjuntos de reglas de IP comprometidos."
+
+#: includes/class-advaipbl-admin-pages.php:3154
+msgid "For multi-source consensus threat intelligence."
+msgstr ""
+"Para la inteligencia sobre amenazas basada en el consenso de múltiples "
+"fuentes."
+
+#: includes/class-advaipbl-admin-pages.php:3155
+msgid "For Tor Exit Node detection."
+msgstr "Para la detección de nodos de salida de Tor."
+
+#: includes/class-advaipbl-admin-pages.php:3156
+msgid "For malicious IP blacklist intelligence."
+msgstr "Para información sobre listas negras de direcciones IP maliciosas."
+
+#: includes/class-advaipbl-admin-pages.php:3158
 msgid "Geolocation API Providers"
 msgstr "Proveedores de API de geolocalización"
 
@@ -10678,8 +10723,9 @@ msgid "Your API key is hidden for security."
 msgstr "Tu clave de API está oculta por seguridad."
 
 #: includes/class-advaipbl-settings-manager.php:2442
-msgid "Invalid API Key format. It should start with AIB_."
-msgstr "Formato de clave de API no válido. Debe comenzar con AIB_."
+msgid "Invalid API Key format. It should start with aib_live_ or AIB_."
+msgstr ""
+"Formato de clave de API no válido. Debe comenzar con aib_live_ or AIB_."
 
 #: includes/class-advaipbl-settings-manager.php:2462
 msgid "Enabled (Not Recommended)"
@@ -11414,8 +11460,16 @@ msgstr ""
 "una URL de webhook."
 
 #: includes/class-advaipbl-cron-manager.php:48
+msgid "Every 30 Minutes (AIB)"
+msgstr "Cada 30 minutos (AIB)"
+
+#: includes/class-advaipbl-cron-manager.php:52
 msgid "Every 2 Hours (AIB)"
 msgstr "Cada 2 horas (AIB)"
+
+#: includes/class-advaipbl-cron-manager.php:56
+msgid "Every 3 Hours (AIB)"
+msgstr "Cada 3 horas (AIB)"
 
 #: includes/class-advaipbl-ajax-handler.php:554
 #, php-format

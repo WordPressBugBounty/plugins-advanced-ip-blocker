@@ -186,6 +186,10 @@ class ADVAIPBL_Cloud_Client
             set_transient(self::ENTITLEMENTS_TRANSIENT, $entitlements, self::ENTITLEMENTS_TTL);
             set_transient(self::ENTITLEMENTS_STALE_TRANSIENT, $entitlements, self::ENTITLEMENTS_STALE_TTL);
 
+            if (isset($this->plugin->cron_manager) && method_exists($this->plugin->cron_manager, 'schedule_jobs')) {
+                $this->plugin->cron_manager->schedule_jobs();
+            }
+
             return $entitlements;
         }
 

@@ -43,9 +43,17 @@ class ADVAIPBL_Cron_Manager
      */
     public function add_cron_intervals($schedules)
     {
+        $schedules['advaipbl_30_minutes'] = [
+            'interval' => 1800,
+            'display'  => __('Every 30 Minutes (AIB)', 'advanced-ip-blocker')
+        ];
         $schedules['advaipbl_2_hours'] = [
             'interval' => 7200,
             'display'  => __('Every 2 Hours (AIB)', 'advanced-ip-blocker')
+        ];
+        $schedules['advaipbl_3_hours'] = [
+            'interval' => 10800,
+            'display'  => __('Every 3 Hours (AIB)', 'advanced-ip-blocker')
         ];
         $schedules['advaipbl_6_hours'] = [
             'interval' => 21600,
@@ -210,13 +218,39 @@ class ADVAIPBL_Cron_Manager
             wp_clear_scheduled_hook('advaipbl_update_bot_lists_event');
         }
 
+        $cached_entitlements = null;
+        if (class_exists('ADVAIPBL_Cloud_Client')) {
+            $cached_entitlements = get_transient(ADVAIPBL_Cloud_Client::ENTITLEMENTS_TRANSIENT);
+            if (!is_array($cached_entitlements)) {
+                $cached_entitlements = get_transient(ADVAIPBL_Cloud_Client::ENTITLEMENTS_STALE_TRANSIENT);
+            }
+        }
+
+        $cloud_tier = is_array($cached_entitlements) ? (string) ($cached_entitlements['tier'] ?? 'none') : 'none';
+        $cloud_features = (is_array($cached_entitlements) && is_array($cached_entitlements['features'] ?? null))
+            ? $cached_entitlements['features']
+            : [];
+
+        $is_realtime_waf = (($cloud_features['waf_zeroday'] ?? 'standard') === 'realtime');
+        $is_realtime_fim = (($cloud_features['fim_cloud_signatures'] ?? 'standard') === 'realtime');
+
+        $waf_check_schedule = $is_realtime_waf ? 'advaipbl_30_minutes' : 'advaipbl_2_hours';
+        $fim_check_schedule = $is_realtime_fim ? 'advaipbl_2_hours' : 'advaipbl_6_hours';
+        if ($cloud_tier === 'agency') {
+            $community_sync_schedule = 'advaipbl_2_hours';
+        } elseif ($cloud_tier === 'pro') {
+            $community_sync_schedule = 'advaipbl_3_hours';
+        } else {
+            $community_sync_schedule = 'advaipbl_6_hours';
+        }
+
         if (!empty($this->plugin->options['enable_intelligent_waf']) && '1' === $this->plugin->options['enable_intelligent_waf']) {
             if (!wp_next_scheduled('advaipbl_zeroday_sync_event')) {
                 wp_schedule_event(time() + wp_rand(0, 4 * HOUR_IN_SECONDS), 'daily', 'advaipbl_zeroday_sync_event');
             }
-            if (wp_get_schedule('advaipbl_zeroday_version_check_event') !== 'advaipbl_2_hours') {
+            if (wp_get_schedule('advaipbl_zeroday_version_check_event') !== $waf_check_schedule) {
                 wp_clear_scheduled_hook('advaipbl_zeroday_version_check_event');
-                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'advaipbl_2_hours', 'advaipbl_zeroday_version_check_event');
+                wp_schedule_event(time() + wp_rand(60, 1800), $waf_check_schedule, 'advaipbl_zeroday_version_check_event');
             }
         } else {
             wp_clear_scheduled_hook('advaipbl_zeroday_sync_event');
@@ -227,9 +261,9 @@ class ADVAIPBL_Cron_Manager
             if (!wp_next_scheduled('advaipbl_advanced_zeroday_sync_event')) {
                 wp_schedule_event(time() + wp_rand(0, 4 * HOUR_IN_SECONDS), 'daily', 'advaipbl_advanced_zeroday_sync_event');
             }
-            if (wp_get_schedule('advaipbl_advanced_zeroday_version_check_event') !== 'advaipbl_2_hours') {
+            if (wp_get_schedule('advaipbl_advanced_zeroday_version_check_event') !== $waf_check_schedule) {
                 wp_clear_scheduled_hook('advaipbl_advanced_zeroday_version_check_event');
-                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'advaipbl_2_hours', 'advaipbl_advanced_zeroday_version_check_event');
+                wp_schedule_event(time() + wp_rand(60, 1800), $waf_check_schedule, 'advaipbl_advanced_zeroday_version_check_event');
             }
         } else {
             wp_clear_scheduled_hook('advaipbl_advanced_zeroday_sync_event');
@@ -240,22 +274,18 @@ class ADVAIPBL_Cron_Manager
             if (!wp_next_scheduled('advaipbl_fim_signatures_sync_event')) {
                 wp_schedule_event(time() + wp_rand(0, 4 * HOUR_IN_SECONDS), 'daily', 'advaipbl_fim_signatures_sync_event');
             }
-            if (wp_get_schedule('advaipbl_fim_signatures_version_check_event') !== 'advaipbl_6_hours') {
+            if (wp_get_schedule('advaipbl_fim_signatures_version_check_event') !== $fim_check_schedule) {
                 wp_clear_scheduled_hook('advaipbl_fim_signatures_version_check_event');
-                wp_schedule_event(time() + wp_rand(0, HOUR_IN_SECONDS), 'advaipbl_6_hours', 'advaipbl_fim_signatures_version_check_event');
+                wp_schedule_event(time() + wp_rand(60, 1800), $fim_check_schedule, 'advaipbl_fim_signatures_version_check_event');
             }
         } else {
             wp_clear_scheduled_hook('advaipbl_fim_signatures_sync_event');
             wp_clear_scheduled_hook('advaipbl_fim_signatures_version_check_event');
         }
 
-        $schedule = wp_get_schedule('advaipbl_update_community_list_event');
-        if ($schedule === 'six_hours') {
+        if (wp_get_schedule('advaipbl_update_community_list_event') !== $community_sync_schedule) {
             wp_clear_scheduled_hook('advaipbl_update_community_list_event');
-        }
-
-        if (! wp_next_scheduled('advaipbl_update_community_list_event')) {
-            wp_schedule_event(time() + MINUTE_IN_SECONDS, 'advaipbl_6_hours', 'advaipbl_update_community_list_event');
+            wp_schedule_event(time() + MINUTE_IN_SECONDS, $community_sync_schedule, 'advaipbl_update_community_list_event');
         }
 
         if (wp_get_schedule('advaipbl_community_report_event_v2') !== 'hourly') {

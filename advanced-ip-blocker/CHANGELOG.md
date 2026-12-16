@@ -1,6 +1,14 @@
-﻿# Changelog - Advanced IP Blocker
+# Changelog - Advanced IP Blocker
 
 == Changelog ==
+
+= 8.14.2 =
+* **IMPROVEMENT (Plan-Aware Adaptive Cloud Sync Crons):** `ADVAIPBL_Cron_Manager` now reads cached AIB Cloud entitlements (zero blocking HTTP calls) to automatically accelerate Zero-Day WAF version checks (every 30 minutes), FIM signature checks (every 2 hours), and Community Threat Blocklist syncs (every 3 hours on PRO, every 2 hours on Agency) while preserving standard schedules for Cloud Free and Legacy V3 installations. Calling **Verify Connection** or completing **1-Click Connect** immediately reschedules crons when a site's tier changes.
+* **IMPROVEMENT (Cloud-Tier Targeted Security Advisories):** Added `target_cloud_tiers` filtering (`none`, `legacy_v3`, `cloud_free`, `pro`, `agency`) to `ADVAIPBL_Remote_Notices` so critical security advisories and upgrade notices are only shown to relevant installations.
+* **CREDITS & TRANSPARENCY:** Expanded **About -> Credits and Attributions** with a dedicated **AIB Global Threat Intelligence Sources** section crediting **NetAPI Compromised IPs (CC BY 4.0)**, Blocklist.de, CINS Army, Proofpoint Emerging Threats, IPSum, Tor Project, Myip.ms, and AMWScan. Updated `languages/advanced-ip-blocker.pot`.
+
+= 8.14.1 =
+* **BUG FIX (Settings Save Validation for AIB Cloud Tokens):** Fixed a client-side JavaScript validation check in **Settings -> General Settings -> AIB Threat Network** that only accepted legacy `AIB_*` tokens and prevented saving plugin settings on sites connected to AIB Cloud (`aib_live_*` tokens). Both `aib_live_*` and legacy `AIB_*` formats are now accepted seamlessly.
 
 = 8.14.0 =
 * **NEW FEATURE (AIB Cloud Portal & 1-Click Connect):** Introduced `ADVAIPBL_Cloud_Client` (`includes/class-advaipbl-cloud-client.php`) supporting verified per-site SHA-256 API tokens (`aib_live_*`) managed through the official AIB Cloud Portal (`https://app.advaipbl.com`). Link up to 5 WordPress websites for free via a secure 1-Click HTTPS Connect flow (with per-user cryptographic state validation) or manual token entry, unlocking higher daily quotas for Deep CVE Scanning (10/day), Server IP Reputation (30/day), Community Blocklist syncs (10/hour), and Attack Reports (120/hour).

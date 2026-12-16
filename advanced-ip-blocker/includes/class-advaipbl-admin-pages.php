@@ -3143,6 +3143,17 @@ wp advaipbl cloudflare &lt;sync|clear&gt;
                     <li><a href="https://select2.org/" target="_blank" rel="noopener">Select2</a> - <?php esc_html_e('For the user-friendly country selector.', 'advanced-ip-blocker'); ?></li>
                     <li><a href="https://www.abuseipdb.com/" target="_blank" rel="noopener">AbuseIPDB</a> - <?php esc_html_e('For crowdsourced IP reputation checking.', 'advanced-ip-blocker'); ?></li>
                     <li><a href="https://www.wordfence.com/intelligence-documentation/" target="_blank" rel="noopener">Wordfence Intelligence</a> - <?php esc_html_e('For vulnerability database (production).', 'advanced-ip-blocker'); ?></li>
+                    <li><a href="https://wordpress.org/plugins/amwscan/" target="_blank" rel="noopener">AMWScan</a> - <?php esc_html_e('Base open-source malware signature contributions for File Integrity Monitoring.', 'advanced-ip-blocker'); ?></li>
+                </ul>
+                <p><strong><?php esc_html_e('AIB Global Threat Intelligence Sources', 'advanced-ip-blocker'); ?></strong></p>
+                <ul>
+                    <li><a href="https://netapi.com/compromised-ips/" target="_blank" rel="noopener">NetAPI Compromised IPs</a> - <?php esc_html_e('For 48-hour honeypot threat intelligence (CC BY 4.0).', 'advanced-ip-blocker'); ?></li>
+                    <li><a href="https://www.blocklist.de/" target="_blank" rel="noopener">Blocklist.de</a> - <?php esc_html_e('For real-time Fail2Ban attack feeds.', 'advanced-ip-blocker'); ?></li>
+                    <li><a href="https://cinsscore.com/" target="_blank" rel="noopener">CINS Army (Sentinel IPS)</a> - <?php esc_html_e('For active malicious IP threat intelligence.', 'advanced-ip-blocker'); ?></li>
+                    <li><a href="https://rules.emergingthreats.net/" target="_blank" rel="noopener">Proofpoint Emerging Threats</a> - <?php esc_html_e('For compromised IP ruleset intelligence.', 'advanced-ip-blocker'); ?></li>
+                    <li><a href="https://github.com/stamparm/ipsum" target="_blank" rel="noopener">IPSum</a> - <?php esc_html_e('For multi-source consensus threat intelligence.', 'advanced-ip-blocker'); ?></li>
+                    <li><a href="https://www.torproject.org/" target="_blank" rel="noopener">Tor Project</a> - <?php esc_html_e('For Tor Exit Node detection.', 'advanced-ip-blocker'); ?></li>
+                    <li><a href="https://myip.ms/" target="_blank" rel="noopener">Myip.ms</a> - <?php esc_html_e('For malicious IP blacklist intelligence.', 'advanced-ip-blocker'); ?></li>
                 </ul>
                 <p><strong><?php esc_html_e('Geolocation API Providers', 'advanced-ip-blocker'); ?></strong></p>
                 <ul>

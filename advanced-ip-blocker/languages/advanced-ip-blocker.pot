@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Advanced IP Blocker 8.14.1\n"
+"Project-Id-Version: Advanced IP Blocker 8.14.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-blocker\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2334,7 +2334,43 @@ msgstr ""
 msgid "For vulnerability database (production)."
 msgstr ""
 
-#: includes/class-advaipbl-admin-pages.php:3147
+#: includes/class-advaipbl-admin-pages.php:3146
+msgid "Base open-source malware signature contributions for File Integrity Monitoring."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3148
+msgid "AIB Global Threat Intelligence Sources"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3150
+msgid "For 48-hour honeypot threat intelligence (CC BY 4.0)."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3151
+msgid "For real-time Fail2Ban attack feeds."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3152
+msgid "For active malicious IP threat intelligence."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3153
+msgid "For compromised IP ruleset intelligence."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3154
+msgid "For multi-source consensus threat intelligence."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3155
+msgid "For Tor Exit Node detection."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3156
+msgid "For malicious IP blacklist intelligence."
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3158
 msgid "Geolocation API Providers"
 msgstr ""
 
@@ -9576,7 +9612,15 @@ msgid "Choose where critical security alerts should be delivered. Webhooks requi
 msgstr ""
 
 #: includes/class-advaipbl-cron-manager.php:48
+msgid "Every 30 Minutes (AIB)"
+msgstr ""
+
+#: includes/class-advaipbl-cron-manager.php:52
 msgid "Every 2 Hours (AIB)"
+msgstr ""
+
+#: includes/class-advaipbl-cron-manager.php:56
+msgid "Every 3 Hours (AIB)"
 msgstr ""
 
 #: includes/class-advaipbl-ajax-handler.php:554

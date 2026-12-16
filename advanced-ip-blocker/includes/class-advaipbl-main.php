@@ -4012,6 +4012,10 @@ class ADVAIPBL_Main
                 }
             }
 
+            if (isset($this->cron_manager)) {
+                $this->cron_manager->schedule_jobs();
+            }
+
             update_option('advaipbl_version_installed', ADVAIPBL_VERSION);
         }
 
