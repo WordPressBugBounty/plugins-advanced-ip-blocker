@@ -4,7 +4,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-"
 "blocker\n"
 "POT-Creation-Date: 2026-11-14T08:49:03+01:00\n"
-"PO-Revision-Date: 2026-12-15 12:58+0100\n"
+"PO-Revision-Date: 2026-12-17 10:00+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: es\n"
@@ -2673,7 +2673,26 @@ msgstr ""
 msgid "Open Support Ticket"
 msgstr "Abrir ticket de soporte"
 
+#: includes/class-advaipbl-admin-pages.php:3132
+msgid "AIB Cloud Support"
+msgstr "Soporte AIB Cloud"
+
+#: includes/class-advaipbl-admin-pages.php:3133
+msgid ""
+"Exclusively for AIB Cloud Portal accounts, API tokens, 1-Click Connect, "
+"GDPR, or PRO/Agency Early Access inquiries. General plugin support remains "
+"on WordPress.org."
+msgstr ""
+"Exclusivamente para consultas relacionadas con cuentas de AIB Cloud Portal, "
+"tokens de API, 1-Click Connect, RGPD o acceso anticipado (Early Access) para "
+"usuarios PRO/agencias. El soporte general para el plugin sigue estando "
+"disponible en WordPress.org."
+
 #: includes/class-advaipbl-admin-pages.php:3134
+msgid "Open Cloud Support"
+msgstr "Abrir ticket de soporte Cloud"
+
+#: includes/class-advaipbl-admin-pages.php:3139
 msgid "Credits and Attributions"
 msgstr "Créditos y atribuciones"
 

@@ -218,8 +218,9 @@ class ADVAIPBL_Site_Scanner
 
     private function check_ssl()
     {
-        $site_url = get_site_url();
-        $is_configured_ssl = (stripos($site_url, 'https://') === 0);
+        $raw_site_url = (string) get_option('siteurl', '');
+        $raw_home_url = (string) get_option('home', '');
+        $is_configured_ssl = (stripos($raw_site_url, 'https://') === 0 || stripos($raw_home_url, 'https://') === 0);
 
         return (is_ssl() || $is_configured_ssl)
             ? ['status' => 'good', 'message' => __('Active.', 'advanced-ip-blocker')]
@@ -265,7 +266,7 @@ class ADVAIPBL_Site_Scanner
         }
 
         $api_url = 'https://advaipbl.com/wp-json/aib-scanner/v2/check?v=' . ADVAIPBL_VERSION;
-        $site_hash = hash('sha256', get_site_url());
+        $site_hash = hash('sha256', (string) (get_option('home') ?: get_option('siteurl') ?: get_site_url()));
 
         $headers = [
             'Content-Type' => 'application/json',
@@ -371,7 +372,7 @@ class ADVAIPBL_Site_Scanner
         $aib_detail = '';
 
         $api_check_url = 'https://advaipbl.com/wp-json/aib-scanner/v2/check-ip?ip=' . $server_ip . '&v=' . ADVAIPBL_VERSION;
-        $site_hash = hash('sha256', get_site_url());
+        $site_hash = hash('sha256', (string) (get_option('home') ?: get_option('siteurl') ?: get_site_url()));
 
         $headers = [
             'X-AIB-Site-Hash' => $site_hash
@@ -530,7 +531,7 @@ class ADVAIPBL_Site_Scanner
             }
         }
 
-        $site_url = get_site_url();
+        $site_url = (string) (get_option('home') ?: get_option('siteurl') ?: get_site_url());
         $date = date_i18n(get_option('date_format') . ' ' . get_option('time_format'));
 
         /* translators: %s is a placeholder */

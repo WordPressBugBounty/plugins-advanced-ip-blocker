@@ -3128,6 +3128,11 @@ wp advaipbl cloudflare &lt;sync|clear&gt;
                         <p><?php esc_html_e('If you have encountered a bug or have a question, please open a support ticket on the WordPress.org forums.', 'advanced-ip-blocker'); ?></p>
                         <a href="https://wordpress.org/support/plugin/advanced-ip-blocker/" target="_blank" rel="noopener" class="button button-secondary"><?php esc_html_e('Open Support Ticket', 'advanced-ip-blocker'); ?></a>
                     </div>
+                    <div style="flex: 1; min-width: 250px;">
+                        <h3><?php esc_html_e('AIB Cloud Support', 'advanced-ip-blocker'); ?></h3>
+                        <p><?php esc_html_e('Exclusively for AIB Cloud Portal accounts, API tokens, 1-Click Connect, GDPR, or PRO/Agency Early Access inquiries. General plugin support remains on WordPress.org.', 'advanced-ip-blocker'); ?></p>
+                        <a href="https://app.advaipbl.com/support" target="_blank" rel="noopener" class="button button-secondary"><?php esc_html_e('Open Cloud Support', 'advanced-ip-blocker'); ?></a>
+                    </div>
                 </div>
             </div>
 

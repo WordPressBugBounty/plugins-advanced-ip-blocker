@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Advanced IP Blocker 8.14.2\n"
+"Project-Id-Version: Advanced IP Blocker 8.14.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/advanced-ip-blocker\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2294,7 +2294,19 @@ msgstr ""
 msgid "Open Support Ticket"
 msgstr ""
 
+#: includes/class-advaipbl-admin-pages.php:3132
+msgid "AIB Cloud Support"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3133
+msgid "Exclusively for AIB Cloud Portal accounts, API tokens, 1-Click Connect, GDPR, or PRO/Agency Early Access inquiries. General plugin support remains on WordPress.org."
+msgstr ""
+
 #: includes/class-advaipbl-admin-pages.php:3134
+msgid "Open Cloud Support"
+msgstr ""
+
+#: includes/class-advaipbl-admin-pages.php:3139
 msgid "Credits and Attributions"
 msgstr ""
 

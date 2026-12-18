@@ -64,7 +64,7 @@ class ADVAIPBL_Remote_Notices {
             return;
         }
 
-        $current_version = defined('ADVAIPBL_VERSION') ? ADVAIPBL_VERSION : '8.14.2';
+        $current_version = defined('ADVAIPBL_VERSION') ? ADVAIPBL_VERSION : '8.14.3';
 
         foreach ($notices as $notice) {
             if (in_array($notice['id'], $dismissed)) {
@@ -98,12 +98,15 @@ class ADVAIPBL_Remote_Notices {
             $raw_message = isset($notice['message']) ? $notice['message'] : '';
             $has_custom_layout = (stripos($raw_message, '<table') !== false || stripos($raw_message, '<img') !== false);
 
+            $allowed_notice_html = $this->get_allowed_notice_html();
+            $allowed_protocols = ['http', 'https'];
+
             echo '<div class="' . esc_attr($class) . '" data-notice-id="' . esc_attr($notice['id']) . '">';
             
             if ($has_custom_layout) {
-                echo wp_kses_post($raw_message);
+                echo wp_kses($raw_message, $allowed_notice_html, $allowed_protocols);
                 if (!empty($button_html)) {
-                    echo '<p>' . wp_kses_post($button_html) . '</p>';
+                    echo '<p>' . wp_kses($button_html, $allowed_notice_html, $allowed_protocols) . '</p>';
                 }
             } else {
                 $icon_url = defined('ADVAIPBL_PLUGIN_URL') ? ADVAIPBL_PLUGIN_URL . 'assets/img/icon-256x256.png' : '';
@@ -114,9 +117,9 @@ class ADVAIPBL_Remote_Notices {
                     echo '</td>';
                 }
                 echo '<td style="vertical-align:middle;padding:4px 0;">';
-                echo wp_kses_post($raw_message);
+                echo wp_kses($raw_message, $allowed_notice_html, $allowed_protocols);
                 if (!empty($button_html)) {
-                    echo '<div style="margin-top:10px;">' . wp_kses_post($button_html) . '</div>';
+                    echo '<div style="margin-top:10px;">' . wp_kses($button_html, $allowed_notice_html, $allowed_protocols) . '</div>';
                 }
                 echo '</td>';
                 echo '</tr></table>';
@@ -124,6 +127,29 @@ class ADVAIPBL_Remote_Notices {
 
             echo '</div>';
         }
+    }
+
+    private function get_allowed_notice_html(): array {
+        return [
+            'p'      => ['style' => true, 'class' => true],
+            'strong' => [],
+            'b'      => [],
+            'em'     => [],
+            'i'      => [],
+            'br'     => [],
+            'code'   => ['style' => true, 'class' => true],
+            'ul'     => ['style' => true, 'class' => true],
+            'ol'     => ['style' => true, 'class' => true],
+            'li'     => ['style' => true, 'class' => true],
+            'span'   => ['style' => true, 'class' => true],
+            'div'    => ['style' => true, 'class' => true],
+            'a'      => ['href' => true, 'target' => true, 'rel' => true, 'class' => true, 'style' => true],
+            'table'  => ['style' => true, 'class' => true],
+            'tbody'  => [],
+            'tr'     => [],
+            'td'     => ['style' => true, 'class' => true],
+            'img'    => ['src' => true, 'width' => true, 'height' => true, 'alt' => true, 'style' => true, 'class' => true],
+        ];
     }
 
     private function matches_environment_filters($notice) {

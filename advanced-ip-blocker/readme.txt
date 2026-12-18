@@ -6,7 +6,7 @@ Tags: security, firewall, waf, geoblocking, 2fa
 Requires at least: 5.9
 Tested up to: 7.2
 Tested up to ClassicPress: 2.x
-Stable tag: 8.14.2
+Stable tag: 8.14.3
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -268,6 +268,9 @@ We improved our security compliance checks. The `advaipbl-loader.php` file is a 
 
 == Upgrade Notice ==
 
+= 8.14.3 =
+Fixes false "SSL: CRITICAL" DeepScan email alerts on servers using System Cron/WP-CLI, hardens remote notice HTML sanitization with a strict allowlist, resolves exact FIM RegEx signature names, and adds a dedicated AIB Cloud Support link.
+
 = 8.14.2 =
 Adds plan-aware adaptive Cloud Sync crons for AIB Cloud PRO/Agency tiers, cloud-tier targeted security advisories, and expanded Threat Intelligence credits & attributions.
 
@@ -278,6 +281,12 @@ Important bug fix: allows saving plugin settings without triggering a false "Inv
 Introduces the optional free AIB Cloud Portal (app.advaipbl.com) with 1-Click Connect, per-site SHA-256 API keys, 5x-10x higher daily cloud quotas, full backwards compatibility with Legacy V3 keys, and verified WordPress 7.2 support.
 
 == Changelog ==
+
+= 8.14.3 =
+* **BUG FIX (Site Scanner SSL & Site URL under System Cron / WP-CLI):** Fixed an issue in `ADVAIPBL_Site_Scanner` where scheduled DeepScan emails triggered false `SSL: CRITICAL` alerts and displayed `http://` on HTTPS sites using System Cron or PHP-CLI (caused by `get_site_url()` downgrading scheme when `is_ssl()` is false in CLI). SSL checks, email reports, and site hashes now read `get_option('home')` / `get_option('siteurl')` directly.
+* **SECURITY HARDENING (Strict HTML Allowlist for Remote Notices):** Replaced `wp_kses_post()` in `ADVAIPBL_Remote_Notices` with an explicit strict `wp_kses()` allowlist restricted to safe formatting tags and `http`/`https` protocols only, blocking `<script>`, `<form>`, `<input>`, `<style>`, `<iframe>`, `<svg>`, `data:` URIs, and event handlers.
+* **FORENSICS IMPROVEMENT (FIM Exact RegEx Signature Names):** Enhanced `ADVAIPBL_FIM_Engine` so Deep Scan reports now resolve and display the exact matching RegEx signature name (e.g., `AIB_Regex_PopupMaker_0`, `AIB_Regex_ExtendThemes_0`, `AMW_Regex_*`) instead of the generic `RegEx Match` label, with zero performance overhead on clean files.
+* **UI & SUPPORT:** Added a dedicated **AIB Cloud Support** card (`https://app.advaipbl.com/support`) under **About -> Credits and Attributions -> Support** clearly separating AIB Cloud Portal inquiries from general plugin support on WordPress.org. Updated `languages/advanced-ip-blocker.pot`.
 
 = 8.14.2 =
 * **IMPROVEMENT (Plan-Aware Adaptive Cloud Sync Crons):** `ADVAIPBL_Cron_Manager` now reads cached AIB Cloud entitlements (zero blocking HTTP calls) to automatically accelerate Zero-Day WAF version checks (every 30 minutes), FIM signature checks (every 2 hours), and Community Threat Blocklist syncs (every 3 hours on PRO, every 2 hours on Agency) while preserving standard schedules for Cloud Free and Legacy V3 installations. Calling **Verify Connection** or completing **1-Click Connect** immediately reschedules crons when a site's tier changes.
