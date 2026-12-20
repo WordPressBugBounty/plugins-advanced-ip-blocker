@@ -64,7 +64,7 @@ class ADVAIPBL_Remote_Notices {
             return;
         }
 
-        $current_version = defined('ADVAIPBL_VERSION') ? ADVAIPBL_VERSION : '8.14.3';
+        $current_version = defined('ADVAIPBL_VERSION') ? ADVAIPBL_VERSION : '8.14.4';
 
         foreach ($notices as $notice) {
             if (in_array($notice['id'], $dismissed)) {

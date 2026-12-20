@@ -3029,7 +3029,7 @@ class ADVAIPBL_Settings_Manager
     {
         $name = $args['name'];
         $current_mode = $this->plugin->options[$name] ?? 'default';
-        if ($current_mode === 'managed' || $current_mode === 'automatic') {
+        if (!in_array($current_mode, ['default', 'js_managed', 'js_automatic', 'turnstile', 'hcaptcha'], true)) {
             $current_mode = 'default';
         }
 

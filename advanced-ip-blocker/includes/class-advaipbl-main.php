@@ -3452,11 +3452,18 @@ class ADVAIPBL_Main
                         return;
                     }
 
-                    $mode = ($action === 'challenge_automatic') ? 'automatic' : 'managed';
-                    if ($mode === 'managed') {
-                        $log_data['engine'] = $this->options['default_challenge_engine'] ?? 'js_managed';
+                    if ($action === 'challenge_turnstile') {
+                        $mode = 'turnstile';
+                    } elseif ($action === 'challenge_hcaptcha') {
+                        $mode = 'hcaptcha';
+                    } elseif ($action === 'challenge_automatic') {
+                        $mode = 'js_automatic';
+                    } else {
+                        $mode = 'default';
                     }
-                    $log_data['mode'] = $mode;
+                    $resolved_engine = $this->js_challenge_manager->resolve_challenge_mode($mode);
+                    $log_data['engine'] = $resolved_engine;
+                    $log_data['mode'] = $resolved_engine;
                     $this->log_specific_error('aib_network_challenge', $ip, $log_data, 'warning');
                     $this->js_challenge_manager->serve_challenge('aib_network', $mode);
                 } else {
@@ -4610,15 +4617,19 @@ class ADVAIPBL_Main
             $result['is_proxied'] = true;
 
             $header_priority = [
-                'cf-connecting-ip' => 'Cloudflare',
-                'true-client-ip'   => 'True-Client-IP',
-                'x-real-ip'        => 'X-Real-IP',
-                'x-forwarded-for'  => 'X-Forwarded-For'
+                'cf-connecting-ip'  => 'Cloudflare',
+                'true-client-ip'    => 'True-Client-IP',
+                'fastly-client-ip'  => 'Fastly',
+                'x-sucuri-clientip' => 'Sucuri',
+                'x-real-ip'         => 'X-Real-IP',
+                'x-forwarded-for'   => 'X-Forwarded-For'
             ];
 
             foreach ($header_priority as $header_name => $source_label) {
                 if (isset($headers[$header_name])) {
-                    $found_ip = $this->get_first_public_ip_from_string($headers[$header_name]);
+                    $found_ip = ($header_name === 'x-forwarded-for')
+                        ? $this->get_client_ip_from_xff($headers[$header_name])
+                        : $this->get_first_public_ip_from_string($headers[$header_name]);
                     if ($found_ip) {
                         $visitor_ip = $found_ip;
                         $result['visitor_ip_source'] = 'Header: ' . $source_label;
@@ -6176,19 +6187,19 @@ class ADVAIPBL_Main
             'xmlrpc_lockdown_threshold'   => 10,
             'xmlrpc_lockdown_window'      => 15,
             'xmlrpc_lockdown_duration'    => 60,
-            'xmlrpc_lockdown_challenge_mode' => 'block',
+            'xmlrpc_lockdown_challenge_mode' => 'default',
             'enable_login_lockdown'       => '0',
             'login_lockdown_event_threshold' => 50,
             'login_lockdown_ip_threshold' => 10,
             'login_lockdown_window'       => 5,
             'login_lockdown_duration'     => 60,
-            'login_lockdown_challenge_mode' => 'block',
+            'login_lockdown_challenge_mode' => 'default',
 
             'under_attack_mode' => 'off',
             'under_attack_threshold' => 100,
             'under_attack_window' => 60,
             'under_attack_duration' => 15,
-            'under_attack_challenge_mode' => 'automatic',
+            'under_attack_challenge_mode' => 'default',
             'under_attack_notification_email' => '',
             'under_attack_alerts' => 'always',
             'under_attack_excluded_urls' => '',
@@ -6242,14 +6253,14 @@ class ADVAIPBL_Main
             'lockdown_404_ip_threshold'      => 5,
             'lockdown_404_window'            => 10,
             'lockdown_404_duration'          => 60,
-            'lockdown_404_challenge_mode'    => 'block',
+            'lockdown_404_challenge_mode'    => 'default',
 
             'enable_403_lockdown'            => '0',
             'lockdown_403_event_threshold'   => 50,
             'lockdown_403_ip_threshold'      => 5,
             'lockdown_403_window'            => 10,
             'lockdown_403_duration'          => 60,
-            'lockdown_403_challenge_mode'    => 'block',
+            'lockdown_403_challenge_mode'    => 'default',
 
             'geolocation_provider' => 'ip-api.com', 'api_key_ipapicom' => '', 'api_key_ipstackcom' => '',
             'api_key_ipinfocom' => '', 'api_key_ip_apicom' => '', 'geolocation_method' => 'api',
@@ -6309,7 +6320,7 @@ class ADVAIPBL_Main
             'signature_rule_ttl'            => 24,
             'enable_signature_blocking'   => '0',
             'trusted_signature_hashes'    => '',
-            'signature_challenge_mode'    => 'block',
+            'signature_challenge_mode'    => 'default',
 
             'enable_cloudflare' => '0',
             'cf_safe_guard' => '1',
@@ -6820,24 +6831,34 @@ class ADVAIPBL_Main
             return false;
         }
 
-        $raw_trusted_list = $this->options['trusted_proxies'] ?? '';
-        if (empty($raw_trusted_list)) {
+        $raw_trusted_list = (string) ($this->options['trusted_proxies'] ?? '');
+        if ($raw_trusted_list === '') {
             return false;
         }
 
-        $trusted_list = array_filter(array_map('trim', explode("\n", $raw_trusted_list)));
-        if (empty($trusted_list)) {
-            return false;
-        }
+        static $parsed_cache = [];
+        $cache_key = md5($raw_trusted_list);
 
-        $trusted_ips_cidrs = [];
-        $trusted_asns = [];
-        foreach ($trusted_list as $entry) {
-            if (strpos(strtoupper($entry), 'AS') === 0) {
-                $trusted_asns[] = strtoupper($entry);
-            } else {
-                $trusted_ips_cidrs[] = $entry;
+        if (!isset($parsed_cache[$cache_key])) {
+            $trusted_ips_cidrs = [];
+            $trusted_asns = [];
+            foreach (explode("\n", $raw_trusted_list) as $line) {
+                $clean = trim(explode('#', $line, 2)[0]);
+                if ($clean === '') {
+                    continue;
+                }
+                if (stripos($clean, 'AS') === 0 && preg_match('/^AS\d+$/i', $clean)) {
+                    $trusted_asns[] = strtoupper($clean);
+                } else {
+                    $trusted_ips_cidrs[] = $clean;
+                }
             }
+            $parsed_cache[$cache_key] = [$trusted_ips_cidrs, $trusted_asns];
+        }
+
+        list($trusted_ips_cidrs, $trusted_asns) = $parsed_cache[$cache_key];
+        if (empty($trusted_ips_cidrs) && empty($trusted_asns)) {
+            return false;
         }
 
         foreach ($trusted_ips_cidrs as $trusted_entry) {
@@ -6856,6 +6877,36 @@ class ADVAIPBL_Main
         }
 
         return false;
+    }
+
+    /**
+     * Resolves the real client IP from X-Forwarded-For by walking right-to-left
+     * and skipping trusted intermediate proxies to prevent client-side IP spoofing.
+     *
+     * @param string $ip_string The X-Forwarded-For header value.
+     * @return string|null The resolved client IP, or null if none are valid public IPs.
+     */
+    private function get_client_ip_from_xff($ip_string)
+    {
+        $raw_ips = array_map('trim', explode(',', (string) $ip_string));
+        $public_ips = [];
+        foreach ($raw_ips as $candidate) {
+            if (filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                $public_ips[] = $candidate;
+            }
+        }
+
+        if (empty($public_ips)) {
+            return null;
+        }
+
+        foreach (array_reverse($public_ips) as $ip) {
+            if (!$this->is_source_trusted($ip)) {
+                return $ip;
+            }
+        }
+
+        return $public_ips[0];
     }
 
     /**
@@ -9651,11 +9702,18 @@ class ADVAIPBL_Main
                     return;
                 }
 
-                $mode = ($action_to_take === 'challenge_automatic') ? 'automatic' : 'managed';
-                if ($mode === 'managed') {
-                    $log_data['engine'] = $this->options['default_challenge_engine'] ?? 'js_managed';
+                if ($action_to_take === 'challenge_turnstile') {
+                    $mode = 'turnstile';
+                } elseif ($action_to_take === 'challenge_hcaptcha') {
+                    $mode = 'hcaptcha';
+                } elseif ($action_to_take === 'challenge_automatic') {
+                    $mode = 'js_automatic';
+                } else {
+                    $mode = 'default';
                 }
-                $log_data['mode'] = $mode;
+                $resolved_engine = $this->js_challenge_manager->resolve_challenge_mode($mode);
+                $log_data['engine'] = $resolved_engine;
+                $log_data['mode'] = $resolved_engine;
                 $this->log_specific_error('abuseipdb_challenge', $ip, $log_data, 'warning');
 
                 $this->js_challenge_manager->serve_challenge('abuseipdb', $mode);

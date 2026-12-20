@@ -2,6 +2,11 @@
 
 == Changelog ==
 
+= 8.14.4 =
+* **BUG FIX (Consistent Default Challenge Engine Resolution):** Added `ADVAIPBL_JS_Challenge_Manager::resolve_challenge_mode()` so all challenge-capable modules (Geo-Challenge, 404/403/Login/XML-RPC Lockdowns, Signature Challenges, Auto-Panic Under Attack, AIB Community Network, and AbuseIPDB) consistently honor **Use Global Default Engine** (Cloudflare Turnstile, hCaptcha, JS Automatic, or JS Managed) as well as per-module explicit overrides. Fixes legacy `'block'` defaults that previously fell back to JS Managed instead of the configured global engine, and logs the actual resolved engine.
+* **SECURITY HARDENING (Anti-Spoofing `X-Forwarded-For` IP Detection):** Replaced left-to-right parsing of `X-Forwarded-For` with a right-to-left walk (`get_client_ip_from_xff()`) that skips trusted intermediate proxies (`is_source_trusted()`), preventing attackers from spoofing their IP on reverse-proxy setups (Nginx/Varnish/HAProxy).
+* **PERFORMANCE & CDN SUPPORT (Trusted Proxies):** Optimized `is_source_trusted()` to strip `#` comments, validate `AS\d+` entries, and cache parsed proxy rules per request. Added native `Fastly-Client-IP` and `X-Sucuri-ClientIP` header detection, and removed `AS54113` from the initial default proxy list for new installations to avoid unnecessary GeoIP lookups on direct visitors (Fastly remains available in **Quick Add CDN/Proxy**).
+
 = 8.14.3 =
 * **BUG FIX (Site Scanner SSL & Site URL under System Cron / WP-CLI):** Fixed an issue in `ADVAIPBL_Site_Scanner` where scheduled DeepScan emails triggered false `SSL: CRITICAL` alerts and displayed `http://` on HTTPS sites using System Cron or PHP-CLI (caused by `get_site_url()` downgrading scheme when `is_ssl()` is false in CLI). SSL checks, email reports, and site hashes now read `get_option('home')` / `get_option('siteurl')` directly.
 * **SECURITY HARDENING (Strict HTML Allowlist for Remote Notices):** Replaced `wp_kses_post()` in `ADVAIPBL_Remote_Notices` with an explicit strict `wp_kses()` allowlist restricted to safe formatting tags and `http`/`https` protocols only, blocking `<script>`, `<form>`, `<input>`, `<style>`, `<iframe>`, `<svg>`, `data:` URIs, and event handlers.

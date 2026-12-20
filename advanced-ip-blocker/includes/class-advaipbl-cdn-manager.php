@@ -55,7 +55,7 @@ class ADVAIPBL_CDN_Manager
      */
     public static function get_default_trusted_proxies()
     {
-        return "# Cloudflare\n" . implode("\n", self::get_cloudflare_cidrs()) . "\n# Fastly\nAS54113\n# Local Nginx/Varnish Proxy\n127.0.0.1\n::1";
+        return "# Cloudflare\n" . implode("\n", self::get_cloudflare_cidrs()) . "\n# Local Nginx/Varnish Proxy\n127.0.0.1\n::1";
     }
 
     /**

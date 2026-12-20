@@ -246,17 +246,24 @@ class ADVAIPBL_JS_Challenge
         }
     }
 
-    public function serve_challenge($challenge_type, $challenge_mode = 'managed')
+    public function resolve_challenge_mode($challenge_mode = 'default'): string
+    {
+        $explicit_engines = ['js_managed', 'js_automatic', 'turnstile', 'hcaptcha'];
+        if (is_string($challenge_mode) && in_array($challenge_mode, $explicit_engines, true)) {
+            return $challenge_mode;
+        }
+
+        $global_engine = (string) ($this->plugin->options['default_challenge_engine'] ?? 'js_automatic');
+        return in_array($global_engine, $explicit_engines, true) ? $global_engine : 'js_automatic';
+    }
+
+    public function serve_challenge($challenge_type, $challenge_mode = 'default')
     {
         if (isset($this->plugin->challenge_metrics)) {
             $this->plugin->challenge_metrics->increment('served');
         }
 
-        $global_engine = $this->plugin->options['default_challenge_engine'] ?? 'js_managed';
-
-        if ($challenge_mode === 'default' || $challenge_mode === 'managed' || $challenge_mode === 'automatic') {
-            $challenge_mode = $global_engine;
-        }
+        $challenge_mode = $this->resolve_challenge_mode($challenge_mode);
 
         $engine = 'js_challenge';
         $final_mode = 'managed';

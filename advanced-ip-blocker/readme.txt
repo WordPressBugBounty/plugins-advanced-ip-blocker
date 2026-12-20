@@ -6,7 +6,7 @@ Tags: security, firewall, waf, geoblocking, 2fa
 Requires at least: 5.9
 Tested up to: 7.2
 Tested up to ClassicPress: 2.x
-Stable tag: 8.14.3
+Stable tag: 8.14.4
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -268,6 +268,9 @@ We improved our security compliance checks. The `advaipbl-loader.php` file is a 
 
 == Upgrade Notice ==
 
+= 8.14.4 =
+Fixes Default Challenge Engine resolution across all firewall modules (Turnstile/hCaptcha/JS Challenge) and hardens X-Forwarded-For IP detection against client-side spoofing with native Fastly and Sucuri header support.
+
 = 8.14.3 =
 Fixes false "SSL: CRITICAL" DeepScan email alerts on servers using System Cron/WP-CLI, hardens remote notice HTML sanitization with a strict allowlist, resolves exact FIM RegEx signature names, and adds a dedicated AIB Cloud Support link.
 
@@ -281,6 +284,11 @@ Important bug fix: allows saving plugin settings without triggering a false "Inv
 Introduces the optional free AIB Cloud Portal (app.advaipbl.com) with 1-Click Connect, per-site SHA-256 API keys, 5x-10x higher daily cloud quotas, full backwards compatibility with Legacy V3 keys, and verified WordPress 7.2 support.
 
 == Changelog ==
+
+= 8.14.4 =
+* **BUG FIX (Consistent Default Challenge Engine Resolution):** Added `ADVAIPBL_JS_Challenge_Manager::resolve_challenge_mode()` so all challenge-capable modules (Geo-Challenge, 404/403/Login/XML-RPC Lockdowns, Signature Challenges, Auto-Panic Under Attack, AIB Community Network, and AbuseIPDB) consistently honor **Use Global Default Engine** (Cloudflare Turnstile, hCaptcha, JS Automatic, or JS Managed) as well as per-module explicit overrides. Fixes legacy `'block'` defaults that previously fell back to JS Managed instead of the configured global engine, and logs the actual resolved engine.
+* **SECURITY HARDENING (Anti-Spoofing `X-Forwarded-For` IP Detection):** Replaced left-to-right parsing of `X-Forwarded-For` with a right-to-left walk (`get_client_ip_from_xff()`) that skips trusted intermediate proxies (`is_source_trusted()`), preventing attackers from spoofing their IP on reverse-proxy setups (Nginx/Varnish/HAProxy).
+* **PERFORMANCE & CDN SUPPORT (Trusted Proxies):** Optimized `is_source_trusted()` to strip `#` comments, validate `AS\d+` entries, and cache parsed proxy rules per request. Added native `Fastly-Client-IP` and `X-Sucuri-ClientIP` header detection, and removed `AS54113` from the initial default proxy list for new installations to avoid unnecessary GeoIP lookups on direct visitors (Fastly remains available in **Quick Add CDN/Proxy**).
 
 = 8.14.3 =
 * **BUG FIX (Site Scanner SSL & Site URL under System Cron / WP-CLI):** Fixed an issue in `ADVAIPBL_Site_Scanner` where scheduled DeepScan emails triggered false `SSL: CRITICAL` alerts and displayed `http://` on HTTPS sites using System Cron or PHP-CLI (caused by `get_site_url()` downgrading scheme when `is_ssl()` is false in CLI). SSL checks, email reports, and site hashes now read `get_option('home')` / `get_option('siteurl')` directly.
