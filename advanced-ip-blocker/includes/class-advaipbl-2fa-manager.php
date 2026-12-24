@@ -5,16 +5,17 @@ if (! defined('ABSPATH')) {
 }
 
 use RobThree\Auth\TwoFactorAuth;
-use RobThree\Auth\Providers\Qr\GoogleChartsQrCodeProvider;
 use RobThree\Auth\Providers\Rng\CSRNGProvider;
 use RobThree\Auth\Algorithm;
 
 class ADVAIPBL_2fa_Manager
 {
-    public const META_SECRET           = '_advaipbl_2fa_secret';
-    public const META_ENABLED_AT       = '_advaipbl_2fa_enabled_at';
-    public const META_BACKUP_CODES     = '_advaipbl_2fa_backup_codes';
-    public const META_TEMP_SECRET      = '_advaipbl_2fa_temp_secret';
+    public const META_SECRET            = '_advaipbl_2fa_secret';
+    public const META_ENABLED_AT        = '_advaipbl_2fa_enabled_at';
+    public const META_BACKUP_CODES      = '_advaipbl_2fa_backup_codes';
+    public const META_TEMP_SECRET       = '_advaipbl_2fa_temp_secret';
+    public const META_TEMP_BACKUP_CODES = '_advaipbl_2fa_temp_backup_codes';
+    public const META_LAST_TIMESLICE    = '_advaipbl_2fa_last_timeslice';
 
     private $main_class;
 
@@ -42,20 +43,22 @@ class ADVAIPBL_2fa_Manager
     public function generate_new_secret_for_user(WP_User $user): array
     {
         $secret = $this->tfa->createSecret();
+        $backup_codes = $this->generate_backup_codes();
         update_user_meta($user->ID, self::META_TEMP_SECRET, $secret);
+        update_user_meta($user->ID, self::META_TEMP_BACKUP_CODES, $this->hash_backup_codes($backup_codes));
         $label = $user->user_login;
         $qr_url = $this->tfa->getQRCodeImageAsDataUri($label, $secret, 300);
-        $backup_codes = $this->generate_backup_codes();
 
         return [ 'secret' => $secret, 'qr_url' => $qr_url, 'backup_codes' => $backup_codes ];
     }
 
     public function is_2fa_enabled_for_user(int $user_id): bool
     {
-        return (bool) get_user_meta($user_id, self::META_ENABLED_AT, true);
+        return (bool) get_user_meta($user_id, self::META_ENABLED_AT, true)
+            && ! empty(get_user_meta($user_id, self::META_SECRET, true));
     }
 
-    public function verify_and_activate(int $user_id, string $code, array $backup_codes): bool
+    public function verify_and_activate(int $user_id, string $code, array $backup_codes = []): bool
     {
         $temp_secret = get_user_meta($user_id, self::META_TEMP_SECRET, true);
 
@@ -63,11 +66,21 @@ class ADVAIPBL_2fa_Manager
             return false;
         }
 
-        if ($this->tfa->verifyCode($temp_secret, $code, 1)) {
+        $normalized_code = preg_replace('/\s+/', '', $code);
+        $timeslice = 0;
+
+        if ($this->tfa->verifyCode($temp_secret, (string) $normalized_code, 1, null, $timeslice)) {
+            $stored_hashed_backups = get_user_meta($user_id, self::META_TEMP_BACKUP_CODES, true);
+            if (! is_array($stored_hashed_backups) || empty($stored_hashed_backups)) {
+                $stored_hashed_backups = $this->hash_backup_codes($this->generate_backup_codes());
+            }
+
             update_user_meta($user_id, self::META_SECRET, $temp_secret);
             update_user_meta($user_id, self::META_ENABLED_AT, time());
-            update_user_meta($user_id, self::META_BACKUP_CODES, $this->hash_backup_codes($backup_codes));
+            update_user_meta($user_id, self::META_BACKUP_CODES, $stored_hashed_backups);
+            update_user_meta($user_id, self::META_LAST_TIMESLICE, (int) $timeslice);
             delete_user_meta($user_id, self::META_TEMP_SECRET);
+            delete_user_meta($user_id, self::META_TEMP_BACKUP_CODES);
             $user = get_user_by('id', $user_id);
             if ($user) {
                 $this->main_class->notification_manager->send_2fa_notification_email('activated', $user);
@@ -85,12 +98,26 @@ class ADVAIPBL_2fa_Manager
     {
         if ($this->is_valid_backup_code($user_id, $code)) {
             return true;
-        } $secret = get_user_meta($user_id, self::META_SECRET, true);
+        }
+        $secret = get_user_meta($user_id, self::META_SECRET, true);
         if (empty($secret)) {
             return false;
         }
 
-return $this->tfa->verifyCode($secret, $code, 1);
+        $normalized_code = preg_replace('/\s+/', '', $code);
+        $timeslice = 0;
+        if (! $this->tfa->verifyCode($secret, (string) $normalized_code, 1, null, $timeslice)) {
+            return false;
+        }
+
+        $last_timeslice = (int) get_user_meta($user_id, self::META_LAST_TIMESLICE, true);
+        if ($timeslice <= $last_timeslice) {
+            return false;
+        }
+
+        update_user_meta($user_id, self::META_LAST_TIMESLICE, (int) $timeslice);
+
+        return true;
     }
 
     public function deactivate_for_user(int $user_id)
@@ -99,6 +126,8 @@ return $this->tfa->verifyCode($secret, $code, 1);
         delete_user_meta($user_id, self::META_ENABLED_AT);
         delete_user_meta($user_id, self::META_BACKUP_CODES);
         delete_user_meta($user_id, self::META_TEMP_SECRET);
+        delete_user_meta($user_id, self::META_TEMP_BACKUP_CODES);
+        delete_user_meta($user_id, self::META_LAST_TIMESLICE);
 
         $user = get_user_by('id', $user_id);
         if ($user) {
@@ -114,6 +143,8 @@ return $this->tfa->verifyCode($secret, $code, 1);
         delete_user_meta($user_id, self::META_ENABLED_AT);
         delete_user_meta($user_id, self::META_BACKUP_CODES);
         delete_user_meta($user_id, self::META_TEMP_SECRET);
+        delete_user_meta($user_id, self::META_TEMP_BACKUP_CODES);
+        delete_user_meta($user_id, self::META_LAST_TIMESLICE);
 
         $user = get_user_by('id', $user_id);
         if ($user) {

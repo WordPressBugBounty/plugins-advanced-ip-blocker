@@ -663,14 +663,13 @@ class ADVAIPBL_Ajax_Handler
     public function ajax_2fa_activate()
     {
         check_ajax_referer('advaipbl_2fa_activate_nonce', 'nonce');
-        $user_id      = isset($_POST['user_id']) ? absint($_POST['user_id']) : 0;
-        $code         = isset($_POST['code']) ? sanitize_text_field(wp_unslash($_POST['code'])) : '';
-        $backup_codes = isset($_POST['backup_codes']) && is_array($_POST['backup_codes']) ? array_map('sanitize_text_field', wp_unslash($_POST['backup_codes'])) : [];
+        $user_id = isset($_POST['user_id']) ? absint($_POST['user_id']) : 0;
+        $code    = isset($_POST['code']) ? sanitize_text_field(wp_unslash($_POST['code'])) : '';
 
         if (! $user_id || ! current_user_can('edit_user', $user_id)) {
             wp_send_json_error([ 'message' => __('Permission denied.', 'advanced-ip-blocker') ]);
         }
-        $success = $this->plugin->tfa_manager->verify_and_activate($user_id, $code, $backup_codes);
+        $success = $this->plugin->tfa_manager->verify_and_activate($user_id, $code, []);
         if ($success) {
             wp_send_json_success();
         } else {

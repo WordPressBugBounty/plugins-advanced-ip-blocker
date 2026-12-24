@@ -1501,14 +1501,14 @@ class ADVAIPBL_Main
     public function sync_zeroday_waf_rules()
     {
         if (empty($this->options['enable_intelligent_waf']) || '1' !== $this->options['enable_intelligent_waf']) {
-            return;
+            return false;
         }
 
         $api_token = $this->options['api_token_v3'] ?? '';
         if (empty($api_token)) {
             $this->log_event('Intelligent WAF Sync skipped: Central API Token V3 not configured.', 'warning');
 
-            return;
+            return false;
         }
 
         $api_url = 'https://advaipbl.com/wp-json/aib-api/v3/waf/zero-day?v=' . ADVAIPBL_VERSION;
@@ -1527,7 +1527,7 @@ class ADVAIPBL_Main
             $error_msg = is_wp_error($response) ? $response->get_error_message() : 'HTTP ' . wp_remote_retrieve_response_code($response);
             $this->log_event('Intelligent WAF Sync failed. Reason: ' . $error_msg, 'error');
 
-            return;
+            return false;
         }
 
         $body = wp_remote_retrieve_body($response);
@@ -1536,7 +1536,7 @@ class ADVAIPBL_Main
         if (json_last_error() !== JSON_ERROR_NONE || !isset($data['rules'])) {
             $this->log_event('Intelligent WAF Sync failed: Invalid JSON response.', 'error');
 
-            return;
+            return false;
         }
 
         $raw_rules = is_array($data['rules']) ? $data['rules'] : [];
@@ -1553,6 +1553,8 @@ class ADVAIPBL_Main
         update_option('advaipbl_zeroday_waf_last_sync', time());
 
         $this->log_event(sprintf('Intelligent WAF Sync successful: Downloaded %d zero-day signatures.', $active_rules_count), 'info');
+
+        return true;
     }
 
     /**
@@ -1620,8 +1622,9 @@ class ADVAIPBL_Main
             $local_version = (int) get_option('advaipbl_zeroday_waf_version', 0);
 
             if ($remote_version > $local_version) {
-                $this->sync_zeroday_waf_rules();
-                update_option('advaipbl_zeroday_waf_version', $remote_version);
+                if (true === $this->sync_zeroday_waf_rules()) {
+                    update_option('advaipbl_zeroday_waf_version', $remote_version);
+                }
             }
         }
     }
@@ -1632,14 +1635,14 @@ class ADVAIPBL_Main
     public function sync_advanced_zeroday_rules()
     {
         if (empty($this->options['enable_cloud_advanced_rules']) || '1' !== $this->options['enable_cloud_advanced_rules']) {
-            return;
+            return false;
         }
 
         $api_token = $this->options['api_token_v3'] ?? '';
         if (empty($api_token)) {
             $this->log_event('Advanced WAF Sync skipped: Central API Token V3 not configured.', 'warning');
 
-            return;
+            return false;
         }
 
         $api_url = 'https://advaipbl.com/wp-json/aib-api/v3/waf/advanced-zero-day?v=' . ADVAIPBL_VERSION;
@@ -1658,7 +1661,7 @@ class ADVAIPBL_Main
             $error_msg = is_wp_error($response) ? $response->get_error_message() : 'HTTP ' . wp_remote_retrieve_response_code($response);
             $this->log_event('Advanced WAF Sync failed. Reason: ' . $error_msg, 'error');
 
-            return;
+            return false;
         }
 
         $body = wp_remote_retrieve_body($response);
@@ -1667,7 +1670,7 @@ class ADVAIPBL_Main
         if (json_last_error() !== JSON_ERROR_NONE || !isset($data['rules'])) {
             $this->log_event('Advanced WAF Sync failed: Invalid JSON response.', 'error');
 
-            return;
+            return false;
         }
 
         $remote_rules = is_array($data['rules']) ? $data['rules'] : [];
@@ -1687,6 +1690,8 @@ class ADVAIPBL_Main
         update_option('advaipbl_advanced_zeroday_waf_last_sync', time());
 
         $this->log_event(sprintf('Advanced WAF Sync successful: Downloaded %d cloud rules.', count($remote_rules)), 'info');
+
+        return true;
     }
 
     /**
@@ -1754,8 +1759,9 @@ class ADVAIPBL_Main
             $local_version = (int) get_option('advaipbl_advanced_zeroday_waf_version', 0);
 
             if ($remote_version > $local_version) {
-                $this->sync_advanced_zeroday_rules();
-                update_option('advaipbl_advanced_zeroday_waf_version', $remote_version);
+                if (true === $this->sync_advanced_zeroday_rules()) {
+                    update_option('advaipbl_advanced_zeroday_waf_version', $remote_version);
+                }
             }
         }
     }
@@ -1950,8 +1956,9 @@ class ADVAIPBL_Main
             $local_version = (int) get_option('advaipbl_fim_signatures_version', 0);
 
             if ($remote_version > $local_version) {
-                $this->sync_fim_signatures();
-                update_option('advaipbl_fim_signatures_version', $remote_version);
+                if (true === $this->sync_fim_signatures()) {
+                    update_option('advaipbl_fim_signatures_version', $remote_version);
+                }
             }
         }
     }
@@ -8205,6 +8212,48 @@ class ADVAIPBL_Main
         <?php
     }
 
+    private function set_2fa_cookie(string $name, string $value, int $expires): void
+    {
+        setcookie($name, $value, [
+            'expires'  => $expires,
+            'path'     => COOKIEPATH,
+            'domain'   => COOKIE_DOMAIN,
+            'secure'   => is_ssl(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
+    private function verify_2fa_step1_cookie(int $user_id): bool
+    {
+        $token = isset($_COOKIE['advaipbl_2fa_step1_' . $user_id]) ? sanitize_text_field(wp_unslash($_COOKIE['advaipbl_2fa_step1_' . $user_id])) : '';
+        $saved_hash = (string) get_user_meta($user_id, 'advaipbl_2fa_step1_token', true);
+        $saved_expires = (int) get_user_meta($user_id, 'advaipbl_2fa_step1_expires', true);
+
+        if ($saved_expires > 0 && time() > $saved_expires) {
+            delete_user_meta($user_id, 'advaipbl_2fa_step1_token');
+            delete_user_meta($user_id, 'advaipbl_2fa_step1_expires');
+            return false;
+        }
+
+        if ($saved_hash === '' || $token === '') {
+            return false;
+        }
+
+        return hash_equals($saved_hash, hash('sha256', $token));
+    }
+
+    private function resolve_2fa_login_error_message(string $code): string
+    {
+        if ('invalid_backup' === $code) {
+            return __('<strong>ERROR</strong>: The recovery code is incorrect or has already been used.', 'advanced-ip-blocker');
+        }
+        if ('invalid_code' === $code) {
+            return __('<strong>ERROR</strong>: The verification code is incorrect.', 'advanced-ip-blocker');
+        }
+        return '';
+    }
+
     /**
      * Executes at the start of the login form load.
      * Its only mission is to verify the code if submitted from our step 2 form.
@@ -8229,12 +8278,7 @@ class ADVAIPBL_Main
             wp_die(esc_html__('Authentication error: Invalid user.', 'advanced-ip-blocker'));
         }
 
-        $token = isset($_COOKIE['advaipbl_2fa_step1_' . $user_id]) ? sanitize_text_field(wp_unslash($_COOKIE['advaipbl_2fa_step1_' . $user_id])) : '';
-        $saved_token = get_user_meta($user_id, 'advaipbl_2fa_step1_token', true);
-        $saved_expires = (int) get_user_meta($user_id, 'advaipbl_2fa_step1_expires', true);
-        if (empty($saved_token) || empty($token) || !hash_equals((string) $saved_token, $token) || ($saved_expires > 0 && time() > $saved_expires)) {
-            delete_user_meta($user_id, 'advaipbl_2fa_step1_token');
-            delete_user_meta($user_id, 'advaipbl_2fa_step1_expires');
+        if (! $this->verify_2fa_step1_cookie($user_id)) {
             wp_die(esc_html__('Session expired or invalid. Please login again.', 'advanced-ip-blocker'));
         }
 
@@ -8245,7 +8289,7 @@ class ADVAIPBL_Main
         if ($failures >= $max_fails) {
             delete_user_meta($user_id, 'advaipbl_2fa_step1_token');
             delete_user_meta($user_id, 'advaipbl_2fa_step1_expires');
-            setcookie('advaipbl_2fa_step1_' . $user_id, '', time() - 3600, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
+            $this->set_2fa_cookie('advaipbl_2fa_step1_' . $user_id, '', time() - 3600);
             wp_die(sprintf(
                 /* translators: %d: number of minutes */
                 esc_html__('Too many failed 2FA attempts. Account temporarily locked for %d minutes.', 'advanced-ip-blocker'),
@@ -8271,9 +8315,9 @@ class ADVAIPBL_Main
         if ($is_valid) {
             delete_user_meta($user_id, 'advaipbl_2fa_step1_token');
             delete_user_meta($user_id, 'advaipbl_2fa_step1_expires');
-            setcookie('advaipbl_2fa_step1_' . $user_id, '', time() - 3600, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
+            $this->set_2fa_cookie('advaipbl_2fa_step1_' . $user_id, '', time() - 3600);
             delete_transient($rate_limit_key);
-            wp_set_auth_cookie($user->ID, isset($_POST['rememberme']));
+            wp_set_auth_cookie($user->ID, ! empty($_POST['rememberme']));
             if (isset($this->audit_logger)) {
                 $this->audit_logger->log_login($user->user_login, $user);
             }
@@ -8309,15 +8353,13 @@ class ADVAIPBL_Main
             if ($new_failures >= $max_fails) {
                 delete_user_meta($user_id, 'advaipbl_2fa_step1_token');
                 delete_user_meta($user_id, 'advaipbl_2fa_step1_expires');
-                setcookie('advaipbl_2fa_step1_' . $user_id, '', time() - 3600, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
+                $this->set_2fa_cookie('advaipbl_2fa_step1_' . $user_id, '', time() - 3600);
             }
             // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
             do_action('wp_login_failed', $user->user_login, new WP_Error('failed_2fa', __('2FA Verification Failed (Password was compromised)', 'advanced-ip-blocker')));
 
-            $error_message = ('backup' === $step)
-                ? __('<strong>ERROR</strong>: The recovery code is incorrect or has already been used.', 'advanced-ip-blocker')
-                : __('<strong>ERROR</strong>: The verification code is incorrect.', 'advanced-ip-blocker');
-            setcookie('advaipbl_login_error', $error_message, time() + 30, COOKIEPATH, COOKIE_DOMAIN);
+            $error_code = ('backup' === $step) ? 'invalid_backup' : 'invalid_code';
+            $this->set_2fa_cookie('advaipbl_login_error', $error_code, time() + 30);
 
             $args = [
                 'action' => $error_action_redirect,
@@ -8377,9 +8419,9 @@ class ADVAIPBL_Main
         if ($user_has_2fa_setup) {
             $step1_token = wp_generate_password(32, false, false);
             $step1_expires = time() + 600;
-            update_user_meta($user->ID, 'advaipbl_2fa_step1_token', $step1_token);
+            update_user_meta($user->ID, 'advaipbl_2fa_step1_token', hash('sha256', $step1_token));
             update_user_meta($user->ID, 'advaipbl_2fa_step1_expires', $step1_expires);
-            setcookie('advaipbl_2fa_step1_' . $user->ID, $step1_token, $step1_expires, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
+            $this->set_2fa_cookie('advaipbl_2fa_step1_' . $user->ID, $step1_token, $step1_expires);
 
             $args = [
                 'action' => 'advaipbl_validate_2fa',
@@ -8413,27 +8455,27 @@ class ADVAIPBL_Main
     {
         $user_id = isset($_GET['user_id']) ? absint($_GET['user_id']) : 0;
         $nonce = isset($_GET['wp_auth_nonce']) ? sanitize_text_field(wp_unslash($_GET['wp_auth_nonce'])) : '';
-        $token = isset($_COOKIE['advaipbl_2fa_step1_' . $user_id]) ? sanitize_text_field(wp_unslash($_COOKIE['advaipbl_2fa_step1_' . $user_id])) : '';
 
         if (! $user_id || ! wp_verify_nonce($nonce, 'advaipbl-2fa-interim-' . $user_id)) {
             wp_die(esc_html__('Invalid 2FA request.', 'advanced-ip-blocker'));
         }
 
-        $saved_token = get_user_meta($user_id, 'advaipbl_2fa_step1_token', true);
-        $saved_expires = (int) get_user_meta($user_id, 'advaipbl_2fa_step1_expires', true);
-        if (empty($saved_token) || empty($token) || !hash_equals((string) $saved_token, $token) || ($saved_expires > 0 && time() > $saved_expires)) {
-            delete_user_meta($user_id, 'advaipbl_2fa_step1_token');
-            delete_user_meta($user_id, 'advaipbl_2fa_step1_expires');
+        if (! $this->verify_2fa_step1_cookie($user_id)) {
             wp_die(esc_html__('Session expired or invalid. Please login again.', 'advanced-ip-blocker'));
         }
 
         $message = '';
         if (isset($_COOKIE['advaipbl_login_error'])) {
-            $message = '<div id="login_error" class="notice notice-error">' . wp_kses_post(wp_unslash($_COOKIE['advaipbl_login_error'])) . '</div>';
+            $error_code = sanitize_key(wp_unslash($_COOKIE['advaipbl_login_error']));
+            $resolved_error = $this->resolve_2fa_login_error_message($error_code);
+            if ($resolved_error !== '') {
+                $message = '<div id="login_error" class="notice notice-error">' . wp_kses_post($resolved_error) . '</div>';
+            }
 
             unset($_COOKIE['advaipbl_login_error']);
-            setcookie('advaipbl_login_error', '', time() - 3600, COOKIEPATH, COOKIE_DOMAIN);
-        } else {
+            $this->set_2fa_cookie('advaipbl_login_error', '', time() - 3600);
+        }
+        if ($message === '') {
             $message = '<p class="message">' . esc_html__('Enter the code generated by your authenticator app.', 'advanced-ip-blocker') . '</p>';
         }
 
@@ -8461,7 +8503,8 @@ class ADVAIPBL_Main
                 <input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php esc_attr_e('Verify', 'advanced-ip-blocker'); ?>" />
             </p>
         </form>
-		<div style="margin-top: 16px; padding: 0 24px;">
+        <div style="margin-top: 16px; padding: 0 24px;">
+            <p style="text-align: center;">
                 <a href="<?php
                     $args = [
                         'action' => 'advaipbl_validate_2fa_backup',
@@ -8492,26 +8535,26 @@ class ADVAIPBL_Main
     {
         $user_id = isset($_GET['user_id']) ? absint($_GET['user_id']) : 0;
         $nonce = isset($_GET['wp_auth_nonce']) ? sanitize_text_field(wp_unslash($_GET['wp_auth_nonce'])) : '';
-        $token = isset($_COOKIE['advaipbl_2fa_step1_' . $user_id]) ? sanitize_text_field(wp_unslash($_COOKIE['advaipbl_2fa_step1_' . $user_id])) : '';
 
         if (! $user_id || ! wp_verify_nonce($nonce, 'advaipbl-2fa-interim-' . $user_id)) {
             wp_die(esc_html__('Invalid recovery code request.', 'advanced-ip-blocker'));
         }
 
-        $saved_token = get_user_meta($user_id, 'advaipbl_2fa_step1_token', true);
-        $saved_expires = (int) get_user_meta($user_id, 'advaipbl_2fa_step1_expires', true);
-        if (empty($saved_token) || empty($token) || !hash_equals((string) $saved_token, $token) || ($saved_expires > 0 && time() > $saved_expires)) {
-            delete_user_meta($user_id, 'advaipbl_2fa_step1_token');
-            delete_user_meta($user_id, 'advaipbl_2fa_step1_expires');
+        if (! $this->verify_2fa_step1_cookie($user_id)) {
             wp_die(esc_html__('Session expired or invalid. Please login again.', 'advanced-ip-blocker'));
         }
 
         $message = '';
         if (isset($_COOKIE['advaipbl_login_error'])) {
-            $message = '<div id="login_error" class="notice notice-error">' . wp_kses_post(wp_unslash($_COOKIE['advaipbl_login_error'])) . '</div>';
+            $error_code = sanitize_key(wp_unslash($_COOKIE['advaipbl_login_error']));
+            $resolved_error = $this->resolve_2fa_login_error_message($error_code);
+            if ($resolved_error !== '') {
+                $message = '<div id="login_error" class="notice notice-error">' . wp_kses_post($resolved_error) . '</div>';
+            }
             unset($_COOKIE['advaipbl_login_error']);
-            setcookie('advaipbl_login_error', '', time() - 3600, COOKIEPATH, COOKIE_DOMAIN);
-        } else {
+            $this->set_2fa_cookie('advaipbl_login_error', '', time() - 3600);
+        }
+        if ($message === '') {
             $message = '<p class="message">' . esc_html__('Please enter one of your recovery codes.', 'advanced-ip-blocker') . '</p>';
         }
 

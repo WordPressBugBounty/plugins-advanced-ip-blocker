@@ -6,7 +6,7 @@ Tags: security, firewall, waf, geoblocking, 2fa
 Requires at least: 5.9
 Tested up to: 7.2
 Tested up to ClassicPress: 2.x
-Stable tag: 8.14.4
+Stable tag: 8.14.5
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -268,6 +268,9 @@ We improved our security compliance checks. The `advaipbl-loader.php` file is a 
 
 == Upgrade Notice ==
 
+= 8.14.5 =
+Major security and performance hardening release: eliminates redundant daily 4MB FIM/WAF downloads on shared hosting, hardens 2FA (server-side backup codes, TOTP anti-replay, Step-1 anti-DoS), strengthens JS/Turnstile/hCaptcha challenges (16-bit PoW, UA-bound SameSite=Lax VIP cookie, empty-token anti-DoS), and improves WAF double-decoding and fixed-window rate limiting. Existing 2FA setups remain 100% active without reconfiguration.
+
 = 8.14.4 =
 Fixes Default Challenge Engine resolution across all firewall modules (Turnstile/hCaptcha/JS Challenge) and hardens X-Forwarded-For IP detection against client-side spoofing with native Fastly and Sucuri header support.
 
@@ -284,6 +287,12 @@ Important bug fix: allows saving plugin settings without triggering a false "Inv
 Introduces the optional free AIB Cloud Portal (app.advaipbl.com) with 1-Click Connect, per-site SHA-256 API keys, 5x-10x higher daily cloud quotas, full backwards compatibility with Legacy V3 keys, and verified WordPress 7.2 support.
 
 == Changelog ==
+
+= 8.14.5 =
+* **PERFORMANCE & SHARED HOSTING (Smart Failsafe FIM & Zero-Day Sync Crons):** Converted daily `advaipbl_fim_signatures_sync_event`, `advaipbl_zeroday_sync_event`, and `advaipbl_advanced_zeroday_sync_event` into smart failsafe handlers (`ADVAIPBL_Cron_Manager`) that defer to lightweight version pings when local signatures are present and synced within 7 days, eliminating redundant 4MB daily downloads and `wp_options` chunk rewrites. Fixed `check_*_version()` so local version markers are only updated when downloads succeed, fixed `advaipbl_update_community_list_event` deduplication to preserve PRO/Agency schedules, fixed summary email cron rescheduling on `daily`/`weekly` changes, and staggered hourly/daily crons with randomized jitter.
+* **SECURITY HARDENING (Two-Factor Authentication / 2FA):** Stored hashed backup codes server-side during setup (`_advaipbl_2fa_temp_backup_codes`) so `ajax_2fa_activate()` never trusts client-supplied backup codes; added TOTP anti-replay tracking (`_advaipbl_2fa_last_timeslice`); normalized whitespace in TOTP inputs (`123 456`); hashed Step-1 login tokens with SHA-256 in user meta with `SameSite=Lax` cookies; prevented third-party DoS invalidation of active Step-2 login sessions; replaced raw HTML error cookies with server-mapped error codes; and fixed `rememberme` always evaluating as true in Step-2 login. All existing user 2FA configurations remain active seamlessly.
+* **SECURITY HARDENING & BUG FIX (JS Challenge, Turnstile & hCaptcha):** Raised JS Challenge Proof-of-Work difficulty from 12-bit to 16-bit (`0xffff === 0x0a1b`); hardened the `advaipbl_js_verified` VIP Pass cookie with `SameSite=Lax` in all modes and HMAC binding to the visitor's User-Agent hash; added pre-validation in `ADVAIPBL_Captcha_Manager` to reject empty Turnstile/hCaptcha tokens with `HTTP 403` before making outbound HTTP requests (preventing PHP worker DoS) and validate returned `hostname`; fixed a `data-callback` race condition with a 6-second fallback submit button; and fixed duplicate `served` metric counting on Turnstile/hCaptcha challenges.
+* **SECURITY & BUG FIX (WAF & Rate Limiting):** Added second-pass `rawurldecode()` scanning in `ADVAIPBL_Waf_Manager` to block double URL-encoded payloads, automatic `#` delimiter escaping for custom/cloud WAF rules, and a recursion depth cap (15 levels) in `scan_data_recursively()`. Fixed `ADVAIPBL_Rate_Limiting_Manager::check_advanced_rate_limit()` to enforce true fixed time windows instead of resetting TTL on every hit, and added full anti-cache headers (`DONOTCACHEPAGE`, `Cache-Control: no-store`, LiteSpeed & Cloudflare headers) to `429 Too Many Requests` responses.
 
 = 8.14.4 =
 * **BUG FIX (Consistent Default Challenge Engine Resolution):** Added `ADVAIPBL_JS_Challenge_Manager::resolve_challenge_mode()` so all challenge-capable modules (Geo-Challenge, 404/403/Login/XML-RPC Lockdowns, Signature Challenges, Auto-Panic Under Attack, AIB Community Network, and AbuseIPDB) consistently honor **Use Global Default Engine** (Cloudflare Turnstile, hCaptcha, JS Automatic, or JS Managed) as well as per-module explicit overrides. Fixes legacy `'block'` defaults that previously fell back to JS Managed instead of the configured global engine, and logs the actual resolved engine.

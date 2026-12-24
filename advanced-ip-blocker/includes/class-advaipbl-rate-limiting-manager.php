@@ -135,28 +135,51 @@ class ADVAIPBL_Rate_Limiting_Manager
     
     public function check_advanced_rate_limit($ip, $rule_id, $limit, $window)
     {
+        $limit = (int) $limit;
+        $window = (int) $window;
+        if ($limit <= 0 || $window <= 0) {
+            return false;
+        }
+
         $transient_name = 'advaipbl_rl_' . md5($ip . '_' . $rule_id);
-        $current_hits = (int) get_transient($transient_name);
+        $stored = get_transient($transient_name);
+        $now = time();
+
+        if (is_array($stored) && isset($stored['count'], $stored['expires']) && (int) $stored['expires'] > $now) {
+            $current_hits = (int) $stored['count'];
+            $expires = (int) $stored['expires'];
+        } elseif (is_numeric($stored) && (int) $stored > 0) {
+            $current_hits = (int) $stored;
+            $expires = $now + $window;
+        } else {
+            $current_hits = 0;
+            $expires = $now + $window;
+        }
 
         if ($current_hits >= $limit) {
             return true;
         }
 
-        // Increment hit counter
-        if ($current_hits === 0) {
-            set_transient($transient_name, 1, $window);
-        } else {
-            set_transient($transient_name, $current_hits + 1, $window);
-        }
+        $remaining_ttl = max(1, $expires - $now);
+        set_transient($transient_name, ['count' => $current_hits + 1, 'expires' => $expires], $remaining_ttl);
 
         return false;
     }
 
     public function serve_429_response($retry_after = 60)
     {
+        if (!defined('DONOTCACHEPAGE')) {
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
+            define('DONOTCACHEPAGE', true);
+        }
         if (!headers_sent()) {
             header('HTTP/1.1 429 Too Many Requests', true, 429);
-            header('Retry-After: ' . (int)$retry_after);
+            header('Retry-After: ' . max(1, (int) $retry_after));
+            header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
+            header('X-LiteSpeed-Cache-Control: no-cache');
+            header('Cloudflare-CDN-Cache-Control: no-store');
+            header('CDN-Cache-Control: no-store');
             header('Content-Type: text/html; charset=utf-8');
         }
         echo '<!DOCTYPE html><html><head><title>429 Too Many Requests</title></head><body style="font-family: sans-serif; padding: 2rem;">';

@@ -30,11 +30,11 @@ class ADVAIPBL_Cron_Manager
         add_action('advaipbl_update_community_list_event', [$this->plugin->community_manager, 'update_list']);
         add_action('advaipbl_community_report_event_v2', [$this->plugin, 'execute_community_report']);
         add_action('advaipbl_update_bot_lists_event', [$this->plugin->bot_verifier, 'fetch_and_cache_bot_lists']);
-        add_action('advaipbl_zeroday_sync_event', [$this->plugin, 'sync_zeroday_waf_rules']);
+        add_action('advaipbl_zeroday_sync_event', [$this, 'execute_zeroday_failsafe_sync']);
         add_action('advaipbl_zeroday_version_check_event', [$this->plugin, 'check_zeroday_waf_version']);
-        add_action('advaipbl_advanced_zeroday_sync_event', [$this->plugin, 'sync_advanced_zeroday_rules']);
+        add_action('advaipbl_advanced_zeroday_sync_event', [$this, 'execute_advanced_zeroday_failsafe_sync']);
         add_action('advaipbl_advanced_zeroday_version_check_event', [$this->plugin, 'check_advanced_zeroday_version']);
-        add_action('advaipbl_fim_signatures_sync_event', [$this->plugin, 'sync_fim_signatures']);
+        add_action('advaipbl_fim_signatures_sync_event', [$this, 'execute_fim_signatures_failsafe_sync']);
         add_action('advaipbl_fim_signatures_version_check_event', [$this->plugin, 'check_fim_signatures_version']);
     }
 
@@ -78,25 +78,27 @@ class ADVAIPBL_Cron_Manager
     public function schedule_jobs()
     {
         if (! wp_next_scheduled('advaipbl_threat_score_decay_event')) {
-            wp_schedule_event(time(), 'hourly', 'advaipbl_threat_score_decay_event');
+            wp_schedule_event(time() + wp_rand(60, 300), 'hourly', 'advaipbl_threat_score_decay_event');
         }
 
         if (! empty($this->plugin->options['enable_signature_analysis'])) {
             if (! wp_next_scheduled('advaipbl_signature_analysis_event')) {
-                wp_schedule_event(time(), 'hourly', 'advaipbl_signature_analysis_event');
+                wp_schedule_event(time() + wp_rand(120, 420), 'hourly', 'advaipbl_signature_analysis_event');
             }
         } else {
             wp_clear_scheduled_hook('advaipbl_signature_analysis_event');
         }
 
         if (!wp_next_scheduled('advaipbl_purge_old_logs_event')) {
-            wp_schedule_event(time(), 'daily', 'advaipbl_purge_old_logs_event');
+            wp_schedule_event(time() + wp_rand(300, 1800), 'daily', 'advaipbl_purge_old_logs_event');
         }
 
         $freq_main = $this->plugin->options['notification_frequency'] ?? 'daily';
 
         if ($freq_main !== 'instant' && $freq_main !== 'disabled') {
-            if (!wp_next_scheduled('advaipbl_send_summary_email')) {
+            $current_main_schedule = wp_get_schedule('advaipbl_send_summary_email');
+            if ($current_main_schedule !== $freq_main) {
+                wp_clear_scheduled_hook('advaipbl_send_summary_email');
                 $timestamp = strtotime('08:00:00');
                 if ($timestamp < time()) {
                     $timestamp += DAY_IN_SECONDS;
@@ -110,14 +112,14 @@ class ADVAIPBL_Cron_Manager
         $freq_sig = $this->plugin->options['signature_notification_frequency'] ?? 'instant';
 
         if ($freq_sig !== 'instant' && $freq_sig !== 'disabled') {
-            if (!wp_next_scheduled('advaipbl_send_signature_summary_email')) {
+            $sig_schedule = ($freq_sig === 'daily' || $freq_sig === 'weekly') ? $freq_sig : 'daily';
+            $current_sig_schedule = wp_get_schedule('advaipbl_send_signature_summary_email');
+            if ($current_sig_schedule !== $sig_schedule) {
+                wp_clear_scheduled_hook('advaipbl_send_signature_summary_email');
                 $timestamp = strtotime('08:05:00');
                 if ($timestamp < time()) {
                     $timestamp += DAY_IN_SECONDS;
                 }
-
-                $sig_schedule = ($freq_sig === 'daily' || $freq_sig === 'weekly') ? $freq_sig : 'daily';
-
                 wp_schedule_event($timestamp, $sig_schedule, 'advaipbl_send_signature_summary_email');
             }
         } else {
@@ -147,19 +149,19 @@ class ADVAIPBL_Cron_Manager
         }
 
         if (!wp_next_scheduled('advaipbl_clear_expired_blocks_event')) {
-            wp_schedule_event(time(), 'hourly', 'advaipbl_clear_expired_blocks_event');
+            wp_schedule_event(time() + wp_rand(180, 480), 'hourly', 'advaipbl_clear_expired_blocks_event');
         }
 
         if (!wp_next_scheduled('advaipbl_aggregate_rules_metrics')) {
-            wp_schedule_event(time(), 'hourly', 'advaipbl_aggregate_rules_metrics');
+            wp_schedule_event(time() + wp_rand(240, 540), 'hourly', 'advaipbl_aggregate_rules_metrics');
         }
 
         if (!wp_next_scheduled('advaipbl_aggregate_challenge_metrics')) {
-            wp_schedule_event(time(), 'hourly', 'advaipbl_aggregate_challenge_metrics');
+            wp_schedule_event(time() + wp_rand(300, 600), 'hourly', 'advaipbl_aggregate_challenge_metrics');
         }
 
         if (!wp_next_scheduled('advaipbl_cleanup_expired_cache_event')) {
-            wp_schedule_event(time(), 'daily', 'advaipbl_cleanup_expired_cache_event');
+            wp_schedule_event(time() + wp_rand(600, 2400), 'daily', 'advaipbl_cleanup_expired_cache_event');
         }
 
         $fim_freq = $this->plugin->options['fim_scan_frequency'] ?? 'daily';
@@ -172,10 +174,6 @@ class ADVAIPBL_Cron_Manager
         } else {
             wp_clear_scheduled_hook('advaipbl_daily_fim_scan');
         }
-
-        $enable_scan = $this->plugin->options['enable_scheduled_scans'] ?? '0';
-
-        $scan_freq   = $this->plugin->options['scheduled_scan_frequency'] ?? 'daily';
 
         $enable_scan_val = $this->plugin->options['enable_scheduled_scans'] ?? '0';
         $scan_freq_val   = $this->plugin->options['scan_frequency'] ?? 'weekly';
@@ -304,7 +302,7 @@ class ADVAIPBL_Cron_Manager
         // 17. Cloudflare Sync (Hourly if enabled) - CRITICAL FIX
         if (!empty($this->plugin->options['enable_cloudflare']) && '1' === $this->plugin->options['enable_cloudflare']) {
             if (! wp_next_scheduled('advaipbl_cloudflare_sync_event')) {
-                wp_schedule_event(time(), 'hourly', 'advaipbl_cloudflare_sync_event');
+                wp_schedule_event(time() + wp_rand(360, 660), 'hourly', 'advaipbl_cloudflare_sync_event');
             }
         } else {
             wp_clear_scheduled_hook('advaipbl_cloudflare_sync_event');
@@ -322,7 +320,7 @@ class ADVAIPBL_Cron_Manager
 
         if ($count > 1) {
             wp_clear_scheduled_hook('advaipbl_update_community_list_event');
-            wp_schedule_event(time() + MINUTE_IN_SECONDS, 'advaipbl_6_hours', 'advaipbl_update_community_list_event');
+            wp_schedule_event(time() + MINUTE_IN_SECONDS, $community_sync_schedule, 'advaipbl_update_community_list_event');
         }
 
         delete_transient('advaipbl_crons_scheduled');
@@ -385,5 +383,56 @@ class ADVAIPBL_Cron_Manager
         }
 
         $this->plugin->update_spamhaus_list();
+    }
+
+    /**
+     * Failsafe daily sync for Zero-Day WAF rules.
+     * Avoids redundant full downloads when rules are already present and recently synced.
+     */
+    public function execute_zeroday_failsafe_sync()
+    {
+        $last_sync = (int) get_option('advaipbl_zeroday_waf_last_sync', 0);
+        $local_rules = get_option('advaipbl_zeroday_waf_rules', []);
+
+        if (!empty($local_rules) && $last_sync > 0 && (time() - $last_sync) < (7 * DAY_IN_SECONDS)) {
+            $this->plugin->check_zeroday_waf_version();
+            return;
+        }
+
+        $this->plugin->sync_zeroday_waf_rules();
+    }
+
+    /**
+     * Failsafe daily sync for Advanced Zero-Day WAF rules.
+     * Avoids redundant full downloads when rules are already present and recently synced.
+     */
+    public function execute_advanced_zeroday_failsafe_sync()
+    {
+        $last_sync = (int) get_option('advaipbl_advanced_zeroday_waf_last_sync', 0);
+        $local_rules = get_option('advaipbl_advanced_rules', []);
+
+        if (!empty($local_rules) && $last_sync > 0 && (time() - $last_sync) < (7 * DAY_IN_SECONDS)) {
+            $this->plugin->check_advanced_zeroday_version();
+            return;
+        }
+
+        $this->plugin->sync_advanced_zeroday_rules();
+    }
+
+    /**
+     * Failsafe daily sync for FIM Malware Signatures.
+     * Avoids blind 4MB daily downloads and wp_options rewrites on shared hosting when signatures are up to date.
+     */
+    public function execute_fim_signatures_failsafe_sync()
+    {
+        $last_sync = (int) get_option('advaipbl_fim_signatures_last_sync', 0);
+        $is_split = (get_option('advaipbl_fim_signatures_split', '') === '2');
+
+        if ($is_split && $last_sync > 0 && (time() - $last_sync) < (7 * DAY_IN_SECONDS)) {
+            $this->plugin->check_fim_signatures_version();
+            return;
+        }
+
+        $this->plugin->sync_fim_signatures();
     }
 }

@@ -46,6 +46,12 @@ class ADVAIPBL_JS_Challenge
         $this->verify_challenge('advaipbl_js_verified', $cookie_duration);
     }
 
+    private function get_vip_pass_ua_hash(): string
+    {
+        $ua = isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])) : '';
+        return substr(hash('sha256', $ua), 0, 16);
+    }
+
     /**
      * Validates a cryptographic VIP Pass (HMAC Cookie)
      * @param string $ip
@@ -82,7 +88,7 @@ class ADVAIPBL_JS_Challenge
         $salt = function_exists('wp_salt') ? wp_salt('auth') : (defined('AUTH_SALT') ? AUTH_SALT : 'fallback_salt_advaipbl');
         $modifier = get_option('advaipbl_vip_salt_modifier', '');
 
-        $expected_signature = hash_hmac('sha256', $ip . $expiration, $salt . $modifier);
+        $expected_signature = hash_hmac('sha256', $ip . '|' . $expiration . '|' . $this->get_vip_pass_ua_hash(), $salt . $modifier);
 
         return hash_equals($expected_signature, $signature);
     }
@@ -146,7 +152,7 @@ class ADVAIPBL_JS_Challenge
                             if ($pow_nonce > 0 && strlen($submitted_proof) === 8) {
                                 $pow_hash = $this->compute_fnv32($seed . ':' . $pow_nonce);
 
-                                if (($pow_hash & 0x0fff) === 0x0a1b) {
+                                if (($pow_hash & 0xffff) === 0x0a1b) {
                                     if ($token_mode === 'managed') {
                                         // phpcs:ignore WordPress.Security.NonceVerification.Missing
                                         if (isset($_POST['human_check'])) {
@@ -219,31 +225,25 @@ class ADVAIPBL_JS_Challenge
 
         $salt = function_exists('wp_salt') ? wp_salt('auth') : (defined('AUTH_SALT') ? AUTH_SALT : 'fallback_salt_advaipbl');
         $modifier = get_option('advaipbl_vip_salt_modifier', '');
-        $signature = hash_hmac('sha256', $ip . $expiration, $salt . $modifier);
+        $signature = hash_hmac('sha256', $ip . '|' . $expiration . '|' . $this->get_vip_pass_ua_hash(), $salt . $modifier);
         $cookie_value = base64_encode($expiration . '|' . $signature);
 
-        if (defined('ADVAIPBL_EDGE_MODE') && ADVAIPBL_EDGE_MODE) {
-            if (ob_get_level()) {
-                ob_end_clean();
-            }
-
-            $cookie_options = [
-                'expires' => $expiration,
-                'path' => '/',
-                'domain' => defined('COOKIE_DOMAIN') && COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
-                'secure' => is_ssl(),
-                'httponly' => true,
-                'samesite' => 'Lax'
-            ];
-            setcookie($cookie_name, $cookie_value, $cookie_options);
-
-            wp_safe_redirect($request_uri, 303);
-            exit;
-        } else {
-            setcookie($cookie_name, $cookie_value, $expiration, '/', defined('COOKIE_DOMAIN') ? COOKIE_DOMAIN : '', is_ssl(), true);
-            wp_safe_redirect($request_uri, 303);
-            exit;
+        if (defined('ADVAIPBL_EDGE_MODE') && ADVAIPBL_EDGE_MODE && ob_get_level()) {
+            ob_end_clean();
         }
+
+        $cookie_options = [
+            'expires'  => $expiration,
+            'path'     => '/',
+            'domain'   => defined('COOKIE_DOMAIN') && COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
+            'secure'   => is_ssl(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ];
+        setcookie($cookie_name, $cookie_value, $cookie_options);
+
+        wp_safe_redirect($request_uri, 303);
+        exit;
     }
 
     public function resolve_challenge_mode($challenge_mode = 'default'): string
@@ -259,10 +259,6 @@ class ADVAIPBL_JS_Challenge
 
     public function serve_challenge($challenge_type, $challenge_mode = 'default')
     {
-        if (isset($this->plugin->challenge_metrics)) {
-            $this->plugin->challenge_metrics->increment('served');
-        }
-
         $challenge_mode = $this->resolve_challenge_mode($challenge_mode);
 
         $engine = 'js_challenge';
@@ -308,6 +304,10 @@ class ADVAIPBL_JS_Challenge
         if (($engine === 'turnstile' || $engine === 'hcaptcha') && isset($this->plugin->captcha_manager)) {
             $this->plugin->captcha_manager->serve_challenge($challenge_type, $engine, $final_mode);
             exit;
+        }
+
+        if (isset($this->plugin->challenge_metrics)) {
+            $this->plugin->challenge_metrics->increment('served');
         }
 
         $challenge_mode = $final_mode;
@@ -398,7 +398,7 @@ class ADVAIPBL_JS_Challenge
                 while (nonce < 5000000) {
                     nonce++;
                     hash = fnv32(seed + ':' + nonce);
-                    if ((hash & 0x0fff) === 0x0a1b) {
+                    if ((hash & 0xffff) === 0x0a1b) {
                         break;
                     }
                 }

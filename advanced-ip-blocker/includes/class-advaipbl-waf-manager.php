@@ -74,6 +74,13 @@ class ADVAIPBL_Waf_Manager
             }
         }
 
+        $decoded_uri_1 = rawurldecode($request_uri);
+        $decoded_uri_2 = rawurldecode($decoded_uri_1);
+        $uri_variants = [$request_uri, $decoded_uri_1];
+        if ($decoded_uri_2 !== $decoded_uri_1) {
+            $uri_variants[] = $decoded_uri_2;
+        }
+
         $request_data_to_scan = [
             // phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing
             'GET'         => $_GET,
@@ -82,7 +89,7 @@ class ADVAIPBL_Waf_Manager
             'FILES'       => $_FILES,
             // phpcs:enable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing
             'HEADERS'     => $headers,
-            'REQUEST_URI' => [$request_uri, rawurldecode($request_uri)],
+            'REQUEST_URI' => $uri_variants,
             'USER_AGENT'  => $main_class->get_user_agent(),
             'RAW_BODY'    => @file_get_contents('php://input', false, null, 0, 131072),
         ];
@@ -91,8 +98,9 @@ class ADVAIPBL_Waf_Manager
             if (empty($rule) || strpos($rule, '#') === 0) {
                 continue;
             }
-            $pattern = '#' . $rule . '#i';
-            if ($this->scan_data_recursively($request_data_to_scan, $pattern)) {
+            $escaped_rule = preg_replace('/(?<!\\\\)#/', '\#', $rule);
+            $pattern = '#' . $escaped_rule . '#i';
+            if ($this->scan_data_recursively($request_data_to_scan, $pattern, 0)) {
                 return $rule;
             }
         }
@@ -106,14 +114,18 @@ class ADVAIPBL_Waf_Manager
      * @param string $pattern Regular expression.
      * @return bool True if there is a match.
      */
-    private function scan_data_recursively($data, $pattern)
+    private function scan_data_recursively($data, $pattern, int $depth = 0)
     {
+        if ($depth > 15) {
+            return false;
+        }
+
         if (is_array($data)) {
             foreach ($data as $key => $value) {
                 if (is_string($key) && @preg_match($pattern, $key)) {
                     return true;
                 }
-                if ($this->scan_data_recursively($value, $pattern)) {
+                if ($this->scan_data_recursively($value, $pattern, $depth + 1)) {
                     return true;
                 }
             }

@@ -48,37 +48,43 @@ class ADVAIPBL_Captcha_Manager
         $ip = $this->plugin->get_client_ip();
 
         $is_valid = false;
+        $verify_url = '';
+        $secret_key = '';
 
         if ($engine === 'turnstile') {
-            $secret_key = $this->plugin->options['turnstile_secret_key'] ?? '';
-
+            $secret_key = trim((string) ($this->plugin->options['turnstile_secret_key'] ?? ''));
             // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent
-            $response = wp_remote_post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                'body' => [
-                    'secret'   => $secret_key,
-                    'response' => $token,
-                    'remoteip' => $ip,
-                ],
-            ]);
-            if (!is_wp_error($response)) {
-                $body = json_decode(wp_remote_retrieve_body($response), true);
-                if (!empty($body['success'])) {
-                    $is_valid = true;
-                }
-            }
+            $verify_url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
         } elseif ($engine === 'hcaptcha') {
-            $secret_key = $this->plugin->options['hcaptcha_secret_key'] ?? '';
-            $response = wp_remote_post('https://api.hcaptcha.com/siteverify', [
+            $secret_key = trim((string) ($this->plugin->options['hcaptcha_secret_key'] ?? ''));
+            $verify_url = 'https://api.hcaptcha.com/siteverify';
+        }
+
+        if (!empty($token) && !empty($secret_key) && !empty($verify_url)) {
+            $response = wp_remote_post($verify_url, [
+                'timeout' => 8,
                 'body' => [
                     'secret'   => $secret_key,
                     'response' => $token,
                     'remoteip' => $ip,
                 ],
             ]);
-            if (!is_wp_error($response)) {
+
+            if (!is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200) {
                 $body = json_decode(wp_remote_retrieve_body($response), true);
-                if (!empty($body['success'])) {
-                    $is_valid = true;
+                if (is_array($body) && !empty($body['success'])) {
+                    $hostname_ok = true;
+                    if (!empty($body['hostname']) && is_string($body['hostname'])) {
+                        $resp_host = strtolower(preg_replace('/^www\./i', '', trim($body['hostname'])));
+                        $home_host = strtolower(preg_replace('/^www\./i', '', (string) wp_parse_url(home_url(), PHP_URL_HOST)));
+                        $req_host_raw = sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? ''));
+                        $req_host = strtolower(preg_replace('/^www\./i', '', preg_replace('/:\d+$/', '', $req_host_raw)));
+                        $hostname_ok = ($resp_host === $home_host || ($req_host !== '' && $resp_host === $req_host));
+                    }
+
+                    if ($hostname_ok) {
+                        $is_valid = true;
+                    }
                 }
             }
         }
@@ -99,18 +105,6 @@ class ADVAIPBL_Captcha_Manager
             set_transient('advaipbl_grace_pass_' . md5($ip), true, 15);
 
             $this->plugin->js_challenge_manager->set_vip_pass_cookie($cookie_duration, $ip);
-
-            // phpcs:ignore WordPress.Security.NonceVerification.Missing
-            $redirect_to = !empty($_POST['_advaipbl_redirect_to']) ? esc_url_raw(wp_unslash($_POST['_advaipbl_redirect_to'])) : '';
-            if (empty($redirect_to)) {
-                $protocol   = is_ssl() ? 'https://' : 'http://';
-                $host       = sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? ''));
-                $uri        = esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'] ?? '/'));
-                $redirect_to = $protocol . $host . $uri;
-            }
-
-            wp_safe_redirect($redirect_to);
-            exit;
         } else {
             if (isset($this->plugin->challenge_metrics)) {
                 $this->plugin->challenge_metrics->increment('failed');
@@ -208,6 +202,15 @@ class ADVAIPBL_Captcha_Manager
                 .footer-brand a { color: #95a5a6; text-decoration: underline; margin-left: 4px; }
                 .challenge-box { margin: 20px auto; min-height: 70px; display: flex; justify-content: center; align-items: center; }
             </style>
+            <script>
+                function advaipblCaptchaSubmit() {
+                    var form = document.getElementById('advaipbl-challenge-form');
+                    if (form && !form.dataset.submitted) {
+                        form.dataset.submitted = '1';
+                        form.submit();
+                    }
+                }
+            </script>
             <?php if ($engine === 'turnstile'): ?>
                 <?php // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript, PluginCheck.CodeAnalysis.Offloading.OffloadedContent?>
                 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -230,13 +233,16 @@ class ADVAIPBL_Captcha_Manager
                         <input type="hidden" name="_advaipbl_redirect_to" value="<?php echo esc_attr($action_url); ?>">
                         
                         <?php if ($engine === 'turnstile'): ?>
-                            <div class="cf-turnstile" data-sitekey="<?php echo esc_attr($site_key); ?>" <?php if ($challenge_mode === 'automatic') {
+                            <div class="cf-turnstile" data-sitekey="<?php echo esc_attr($site_key); ?>" data-callback="advaipblCaptchaSubmit" <?php if ($challenge_mode === 'automatic') {
                                 echo 'data-action="login"';
                             } ?>></div>
                         <?php elseif ($engine === 'hcaptcha'): ?>
-                            <div class="h-captcha" data-sitekey="<?php echo esc_attr($site_key); ?>"></div>
+                            <div class="h-captcha" data-sitekey="<?php echo esc_attr($site_key); ?>" data-callback="advaipblCaptchaSubmit"></div>
                         <?php endif; ?>
                         
+                        <button type="submit" id="advaipbl-captcha-submit-btn" style="display:none; margin-top: 15px; padding: 10px 20px; background: #2c3e50; color: #fff; border: none; border-radius: 5px; cursor: pointer;">
+                            <?php esc_html_e('Verify and Continue', 'advanced-ip-blocker'); ?>
+                        </button>
                         <noscript>
                             <button type="submit" style="margin-top: 15px; padding: 10px 20px; background: #2c3e50; color: #fff; border: none; border-radius: 5px; cursor: pointer;">
                                 <?php esc_html_e('Submit', 'advanced-ip-blocker'); ?>
@@ -249,20 +255,12 @@ class ADVAIPBL_Captcha_Manager
             </div>
             
             <script>
-            // Auto submit if the captcha supports it natively or via callback.
-            // Turnstile can auto submit by adding a callback.
-            <?php if ($engine === 'turnstile'): ?>
-                function turnstileCallback(token) {
-                    document.getElementById('advaipbl-challenge-form').submit();
-                }
-                // We'll dynamically set the callback if we want auto-submit
-                document.querySelector('.cf-turnstile').setAttribute('data-callback', 'turnstileCallback');
-            <?php elseif ($engine === 'hcaptcha'): ?>
-                function hcaptchaCallback(token) {
-                    document.getElementById('advaipbl-challenge-form').submit();
-                }
-                document.querySelector('.h-captcha').setAttribute('data-callback', 'hcaptchaCallback');
-            <?php endif; ?>
+                setTimeout(function () {
+                    var btn = document.getElementById('advaipbl-captcha-submit-btn');
+                    if (btn) {
+                        btn.style.display = 'inline-block';
+                    }
+                }, 6000);
             </script>
         </body>
         </html>
